@@ -1,0 +1,295 @@
+{
+  "generated_at": "2026-04-18",
+  "methodology": {
+    "radius_m": 500.0,
+    "axes": [
+      {
+        "key": "land_value",
+        "label": "토지가치",
+        "source": "공시지가 동별 평균"
+      },
+      {
+        "key": "market_price",
+        "label": "시장가격",
+        "source": "실거래 상가 평균 ㎡당"
+      },
+      {
+        "key": "rental_demand",
+        "label": "임대수요",
+        "source": "반경 500m 내 상가 밀도"
+      },
+      {
+        "key": "vitality",
+        "label": "도시활력",
+        "source": "상가 대분류 Shannon entropy"
+      },
+      {
+        "key": "accessibility",
+        "label": "접근성",
+        "source": "주요 역세권 최단거리 역산"
+      }
+    ],
+    "score_formula": "min-max normalization to 0~100, 종합 = 5축 단순평균"
+  },
+  "stations": [
+    {
+      "name": "강남역",
+      "lng": 127.0276,
+      "lat": 37.4979
+    },
+    {
+      "name": "역삼역",
+      "lng": 127.036,
+      "lat": 37.5006
+    },
+    {
+      "name": "선릉역",
+      "lng": 127.0489,
+      "lat": 37.5044
+    },
+    {
+      "name": "삼성역",
+      "lng": 127.0632,
+      "lat": 37.5088
+    },
+    {
+      "name": "압구정역",
+      "lng": 127.0282,
+      "lat": 37.5274
+    },
+    {
+      "name": "청담역",
+      "lng": 127.0537,
+      "lat": 37.5191
+    },
+    {
+      "name": "논현역",
+      "lng": 127.0217,
+      "lat": 37.5111
+    },
+    {
+      "name": "신사역",
+      "lng": 127.0203,
+      "lat": 37.5161
+    },
+    {
+      "name": "학동역",
+      "lng": 127.0317,
+      "lat": 37.5145
+    },
+    {
+      "name": "도곡역",
+      "lng": 127.0553,
+      "lat": 37.4907
+    }
+  ],
+  "candidates": [
+    {
+      "id": "C1",
+      "name": "테헤란로 오피스벨트",
+      "center": [
+        127.0446,
+        37.5014
+      ],
+      "dongs": [
+        "역삼동"
+      ],
+      "desc": "IT·금융 오피스 집적, 업무용 수요 최대",
+      "stores_count": 3842,
+      "cat_counts": {
+        "과학·기술": 1421,
+        "수리·개인": 189,
+        "교육": 233,
+        "부동산": 409,
+        "소매": 439,
+        "음식": 683,
+        "시설관리·임대": 235,
+        "보건의료": 97,
+        "예술·스포츠": 84,
+        "숙박": 52
+      },
+      "raw": {
+        "land_value": 15728217.0,
+        "market_price": 797288.0,
+        "rental_demand": 4891.8,
+        "vitality": 2.719,
+        "accessibility_dist": 505.0,
+        "nearest_station": "선릉역"
+      },
+      "scores": {
+        "land_value": 88.9,
+        "market_price": 57.4,
+        "rental_demand": 95.3,
+        "vitality": 26.1,
+        "accessibility": 56.6
+      },
+      "total_score": 64.9
+    },
+    {
+      "id": "C2",
+      "name": "강남역 상권",
+      "center": [
+        127.028,
+        37.4979
+      ],
+      "dongs": [
+        "역삼동"
+      ],
+      "desc": "유동인구 최대, 소매·음식 집중",
+      "stores_count": 4008,
+      "cat_counts": {
+        "음식": 740,
+        "과학·기술": 1341,
+        "소매": 497,
+        "부동산": 285,
+        "수리·개인": 197,
+        "예술·스포츠": 117,
+        "교육": 395,
+        "시설관리·임대": 167,
+        "보건의료": 240,
+        "숙박": 29
+      },
+      "raw": {
+        "land_value": 15728217.0,
+        "market_price": 797288.0,
+        "rental_demand": 5103.1,
+        "vitality": 2.801,
+        "accessibility_dist": 35.0,
+        "nearest_station": "강남역"
+      },
+      "scores": {
+        "land_value": 88.9,
+        "market_price": 57.4,
+        "rental_demand": 100.0,
+        "vitality": 95.0,
+        "accessibility": 100.0
+      },
+      "total_score": 88.3
+    },
+    {
+      "id": "C3",
+      "name": "압구정·청담 럭셔리존",
+      "center": [
+        127.0408,
+        37.5263
+      ],
+      "dongs": [
+        "압구정동",
+        "청담동"
+      ],
+      "desc": "고급주거 + 명품상권, 최상위 토지가치",
+      "stores_count": 3340,
+      "cat_counts": {
+        "과학·기술": 530,
+        "음식": 911,
+        "소매": 809,
+        "보건의료": 246,
+        "수리·개인": 413,
+        "시설관리·임대": 128,
+        "예술·스포츠": 73,
+        "교육": 139,
+        "부동산": 82,
+        "숙박": 9
+      },
+      "raw": {
+        "land_value": 16174190.0,
+        "market_price": 678066.0,
+        "rental_demand": 4252.6,
+        "vitality": 2.724,
+        "accessibility_dist": 1118.0,
+        "nearest_station": "압구정역"
+      },
+      "scores": {
+        "land_value": 100.0,
+        "market_price": 36.5,
+        "rental_demand": 81.1,
+        "vitality": 30.3,
+        "accessibility": 0.0
+      },
+      "total_score": 49.6
+    },
+    {
+      "id": "C4",
+      "name": "도곡·대치 교육특구",
+      "center": [
+        127.058,
+        37.4905
+      ],
+      "dongs": [
+        "대치동",
+        "도곡동"
+      ],
+      "desc": "학원가 + 고급주거, 교육 수요 중심",
+      "stores_count": 481,
+      "cat_counts": {
+        "음식": 85,
+        "소매": 84,
+        "시설관리·임대": 6,
+        "보건의료": 52,
+        "부동산": 66,
+        "교육": 115,
+        "과학·기술": 22,
+        "수리·개인": 43,
+        "예술·스포츠": 8
+      },
+      "raw": {
+        "land_value": 12152143.0,
+        "market_price": 469734.0,
+        "rental_demand": 612.4,
+        "vitality": 2.807,
+        "accessibility_dist": 239.0,
+        "nearest_station": "도곡역"
+      },
+      "scores": {
+        "land_value": 0.0,
+        "market_price": 0.0,
+        "rental_demand": 0.0,
+        "vitality": 100.0,
+        "accessibility": 81.2
+      },
+      "total_score": 36.2
+    },
+    {
+      "id": "C5",
+      "name": "논현·신사 미디어클러스터",
+      "center": [
+        127.0294,
+        37.5117
+      ],
+      "dongs": [
+        "논현동",
+        "신사동"
+      ],
+      "desc": "미디어·패션·F&B 혼합, 활력지수 높음",
+      "stores_count": 2596,
+      "cat_counts": {
+        "과학·기술": 930,
+        "소매": 441,
+        "부동산": 168,
+        "교육": 124,
+        "수리·개인": 210,
+        "음식": 432,
+        "보건의료": 54,
+        "시설관리·임대": 167,
+        "예술·스포츠": 51,
+        "숙박": 19
+      },
+      "raw": {
+        "land_value": 15871506.0,
+        "market_price": 1039934.0,
+        "rental_demand": 3305.3,
+        "vitality": 2.688,
+        "accessibility_dist": 372.0,
+        "nearest_station": "학동역"
+      },
+      "scores": {
+        "land_value": 92.5,
+        "market_price": 100.0,
+        "rental_demand": 60.0,
+        "vitality": 0.0,
+        "accessibility": 68.9
+      },
+      "total_score": 64.3
+    }
+  ]
+}

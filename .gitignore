@@ -1,0 +1,13 @@
+.env
+node_modules/
+__pycache__/
+.venv/
+*.pyc
+*.log
+
+# 원본 대용량/민감 데이터는 이 배포 폴더에 넣지 않습니다.
+*.csv
+*.bak
+*.geojson
+!web/public/*.html
+!web/public/*.json

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>입지 스트리트뷰 비교</title>
+  <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=gnbjw6hmjk&submodules=panorama"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #header {
+      display: flex;
+      align-items: stretch;
+      height: 72px;
+      flex-shrink: 0;
+      border-bottom: 2px solid #334155;
+    }
+
+    .loc-title {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 700;
+      padding: 0 24px;
+    }
+
+    .loc-title:first-child {
+      border-right: 2px solid #334155;
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .loc-title:last-child {
+      background: rgba(239, 68, 68, 0.10);
+    }
+
+    .rank-badge {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .rank-1 { color: #3b82f6; }
+    .rank-2 { color: #ef4444; }
+
+    .loc-name { color: #f1f5f9; }
+    .loc-score {
+      font-size: 16px;
+      color: #94a3b8;
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    #views {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .view-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    .view-wrap:first-child {
+      border-right: 3px solid #1e40af;
+    }
+
+    .panorama {
+      width: 100%;
+      height: 100%;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #334155;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text { color: #94a3b8; font-size: 18px; }
+
+    #no-data {
+      display: none;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 20px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    #no-data.visible { display: flex; }
+
+    #no-data h2 { font-size: 32px; color: #f59e0b; }
+    #no-data p { font-size: 20px; color: #94a3b8; line-height: 1.7; }
+    #no-data a {
+      display: inline-block;
+      padding: 14px 28px;
+      background: #3b82f6;
+      color: white;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      text-decoration: none;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div class="loc-title" id="title1">
+    <span class="rank-badge rank-1">1위</span>
+    <span class="loc-name" id="name1">로딩 중...</span>
+    <span class="loc-score" id="score1"></span>
+  </div>
+  <div class="loc-title" id="title2">
+    <span class="rank-badge rank-2">2위</span>
+    <span class="loc-name" id="name2">로딩 중...</span>
+    <span class="loc-score" id="score2"></span>
+  </div>
+</div>
+
+<div id="views">
+  <div class="view-wrap">
+    <div id="pano1" class="panorama"></div>
+    <div class="loading-overlay" id="loading1">
+      <div class="spinner"></div>
+      <div class="loading-text">스트리트뷰 로딩 중...</div>
+    </div>
+  </div>
+  <div class="view-wrap">
+    <div id="pano2" class="panorama"></div>
+    <div class="loading-overlay" id="loading2">
+      <div class="spinner"></div>
+      <div class="loading-text">스트리트뷰 로딩 중...</div>
+    </div>
+  </div>
+</div>
+
+<div id="no-data">
+  <h2>입지 데이터가 없습니다</h2>
+  <p>
+    gangnam_v2.html에서 STEP 06까지 진행한 뒤<br>
+    <b>"스트리트뷰 보기"</b> 버튼을 눌러주세요.
+  </p>
+  <a href="gangnam_v2.html">← 입지분석으로 돌아가기</a>
+</div>
+
+<script>
+  function getParams() {
+    const p = new URLSearchParams(location.search);
+    return {
+      lat1:   parseFloat(p.get('lat1')),
+      lng1:   parseFloat(p.get('lng1')),
+      name1:  p.get('name1') || '1순위 입지',
+      score1: p.get('score1') || '',
+      lat2:   parseFloat(p.get('lat2')),
+      lng2:   parseFloat(p.get('lng2')),
+      name2:  p.get('name2') || '2순위 입지',
+      score2: p.get('score2') || '',
+    };
+  }
+
+  function hideLoading(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function initPanorama(divId, lat, lng, loadingId) {
+    if (isNaN(lat) || isNaN(lng)) {
+      hideLoading(loadingId);
+      document.getElementById(divId).innerHTML =
+        `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+          flex-direction:column;gap:12px;color:#94a3b8;font-size:18px;background:#0f172a;">
+          <div style="font-size:48px">📍</div>
+          <div>좌표 정보 없음</div>
+        </div>`;
+      return;
+    }
+
+    try {
+      const pano = new naver.maps.Panorama(divId, {
+        position: new naver.maps.LatLng(lat, lng),
+        pov: { pan: 0, tilt: 0, fov: 100 }
+      });
+
+      naver.maps.Event.addListener(pano, 'init', () => hideLoading(loadingId));
+
+      // 5초 후에도 로딩 중이면 강제로 숨김
+      setTimeout(() => hideLoading(loadingId), 5000);
+
+    } catch (e) {
+      hideLoading(loadingId);
+      console.error('파노라마 초기화 실패:', e);
+    }
+  }
+
+  window.addEventListener('load', () => {
+    const d = getParams();
+
+    // 파라미터가 전혀 없으면 안내 화면 표시
+    if (isNaN(d.lat1) && isNaN(d.lat2)) {
+      document.getElementById('header').style.display = 'none';
+      document.getElementById('views').style.display = 'none';
+      document.getElementById('no-data').classList.add('visible');
+      return;
+    }
+
+    // 헤더 이름 업데이트
+    document.getElementById('name1').textContent = d.name1;
+    document.getElementById('name2').textContent = d.name2;
+    if (d.score1) document.getElementById('score1').textContent = `(${d.score1}점)`;
+    if (d.score2) document.getElementById('score2').textContent = `(${d.score2}점)`;
+
+    // 파노라마 초기화
+    initPanorama('pano1', d.lat1, d.lng1, 'loading1');
+    initPanorama('pano2', d.lat2, d.lng2, 'loading2');
+  });
+</script>
+</body>
+</html>

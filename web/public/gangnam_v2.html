@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>서울 강남구 입지환경 분석 — 6단계 프로세스</title>
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.5.0/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.5.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background:#0f172a; color:#e2e8f0; overflow-x:hidden; }
+
+/* ─── Header ─── */
+.hdr { background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%); border-bottom:1px solid #334155; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+.hdr h1 { font-size:20px; font-weight:700; color:#f1f5f9; }
+.hdr .sub { font-size:12px; color:#94a3b8; margin-top:2px; }
+.mode-toggle { display:flex; gap:4px; background:#0f172a; padding:4px; border-radius:8px; border:1px solid #334155; }
+.mode-btn { padding:6px 14px; font-size:12px; cursor:pointer; color:#94a3b8; border:none; background:none; border-radius:6px; }
+.mode-btn.active { background:#3b82f6; color:white; }
+
+/* ─── Step Tabs ─── */
+.steps { display:flex; background:#1e293b; border-bottom:1px solid #334155; padding:0 24px; overflow-x:auto; transition:all .25s ease; }
+.step-tab { flex:1; min-width:150px; padding:14px 16px; cursor:pointer; color:#64748b; border-bottom:3px solid transparent; font-size:13px; text-align:center; transition:all .2s; }
+.step-tab .num { font-size:11px; color:#475569; font-weight:700; letter-spacing:1px; }
+.step-tab .name { font-size:14px; font-weight:600; margin-top:2px; }
+.step-tab:hover { color:#cbd5e1; background:#0f172a; }
+.step-tab.active { color:#3b82f6; border-bottom-color:#3b82f6; background:#0f172a; }
+.step-tab.active .num { color:#3b82f6; }
+
+/* STEP 06 활성화 시 상단 바 글씨 2배+ 확대 */
+/* 상단 바(헤더+스텝탭) 글씨 크게 — STEP 1~6 공통 적용 */
+.steps { padding:0 32px !important; }
+.step-tab { min-width:230px !important; padding:22px 18px !important; }
+.step-tab .num { font-size:22px !important; letter-spacing:2px !important; }
+.step-tab .name { font-size:30px !important; margin-top:6px !important; }
+header h1 { font-size:44px !important; }
+header .sub { font-size:22px !important; }
+
+/* ─── Main Layout ─── */
+.main { display:grid; grid-template-columns:570px 1fr; height:calc(100vh - 128px); transition:grid-template-columns .25s ease; }
+.main.wide-panel { grid-template-columns:50% 50%; }
+.main.wide-panel .panel h2 { font-size:40px; }
+.main.wide-panel .panel .desc { font-size:26px; }
+.main.wide-panel .panel h3 { font-size:32px; }
+.main.wide-panel .panel .tbl { font-size:24px; }
+.main.wide-panel .panel .tbl th, .main.wide-panel .panel .tbl td { padding:16px 18px; }
+.main.wide-panel .panel .chart-wrap { padding:22px; }
+.main.wide-panel .panel .chart-title { font-size:24px; }
+.main.wide-panel .panel .hint { font-size:22px; padding:18px; line-height:1.7; }
+
+/* STEP 1~3 전용 1.5배 확대 — 가로 레이아웃 + 글자크기 시니어 가독성 강화 */
+.main.panel-150 { grid-template-columns:855px 1fr; }
+.main.panel-150 .panel { padding:45px; }
+.main.panel-150 .panel h2 { font-size:48px; }
+.main.panel-150 .panel h2::before { width:9px; height:48px; }
+.main.panel-150 .panel .desc { font-size:30px; line-height:1.6; margin-bottom:36px; }
+.main.panel-150 .panel h3 { font-size:36px; margin:36px 0 18px; }
+.main.panel-150 .panel .tbl { font-size:27px; }
+.main.panel-150 .panel .tbl th, .main.panel-150 .panel .tbl td { padding:15px 18px; }
+.main.panel-150 .panel .chart-wrap { padding:21px; margin-bottom:24px; }
+.main.panel-150 .panel .chart-title { font-size:27px; margin-bottom:15px; }
+.main.panel-150 .panel .hint { font-size:24px; padding:18px; line-height:1.7; }
+.main.panel-150 .panel .metric-grid { gap:21px; margin-bottom:30px; }
+.main.panel-150 .panel .metric-card { padding:27px; }
+.main.panel-150 .panel .metric-card .label { font-size:30px; margin-bottom:12px; }
+.main.panel-150 .panel .metric-card .value { font-size:78px; }
+.main.panel-150 .panel .metric-card .unit { font-size:33px; }
+.main.panel-150 .panel .metric-card .delta { font-size:27px; margin-top:6px; }
+.panel { background:#1e293b; border-right:1px solid #334155; overflow-y:auto; padding:30px; }
+.panel h2 { font-size:32px; font-weight:700; color:#f1f5f9; margin-bottom:8px; display:flex; align-items:center; gap:12px; }
+.panel h2::before { content:""; width:6px; height:32px; background:#3b82f6; border-radius:2px; }
+.panel .desc { font-size:20px; color:#94a3b8; margin-bottom:24px; line-height:1.6; }
+.panel h3 { font-size:24px; font-weight:600; color:#cbd5e1; margin:24px 0 12px; }
+
+/* ─── Map ─── */
+#map { width:100%; height:100%; }
+.map-wrap { position:relative; }
+
+/* ─── Metric Cards ─── */
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px; }
+.metric-card { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:18px; }
+.metric-card .label { font-size:20px; color:#94a3b8; margin-bottom:8px; }
+.metric-card .value { font-size:52px; font-weight:800; color:#f1f5f9; line-height:1.1; }
+.metric-card .unit { font-size:22px; color:#64748b; margin-left:4px; }
+.metric-card .delta { font-size:18px; color:#10b981; margin-top:4px; }
+
+/* ─── Candidate Selector ─── */
+.cand-select { width:100%; padding:14px 16px; background:#0f172a; border:1px solid #334155; color:#e2e8f0; border-radius:8px; font-size:22px; cursor:pointer; margin-bottom:14px; }
+.cand-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.cand-chip { padding:10px 14px; font-size:20px; background:#0f172a; border:1px solid #334155; border-radius:8px; cursor:pointer; color:#94a3b8; }
+.cand-chip.active { background:#3b82f6; color:white; border-color:#3b82f6; }
+
+/* ─── Score Bar ─── */
+.score-row { display:flex; align-items:center; gap:12px; margin:10px 0; font-size:20px; }
+.score-row .lbl { min-width:110px; color:#94a3b8; }
+.score-row .bar { flex:1; height:14px; background:#0f172a; border-radius:4px; overflow:hidden; }
+.score-row .bar-fill { height:100%; background:linear-gradient(90deg,#3b82f6,#60a5fa); border-radius:4px; }
+.score-row .val { min-width:54px; text-align:right; color:#f1f5f9; font-weight:600; }
+
+/* ─── Tables ─── */
+.tbl { width:100%; font-size:18px; border-collapse:collapse; }
+.tbl th, .tbl td { padding:10px 12px; text-align:left; border-bottom:1px solid #334155; }
+.tbl th { color:#94a3b8; font-weight:600; background:#0f172a; position:sticky; top:0; }
+.tbl td { color:#cbd5e1; }
+.tbl tr.rank-1 td { background:rgba(59,130,246,.1); font-weight:700; }
+.tbl td.right { text-align:right; font-variant-numeric:tabular-nums; }
+
+/* ─── Charts ─── */
+.chart-wrap { background:#0f172a; border:1px solid #334155; border-radius:10px; padding:14px; margin-bottom:16px; }
+.chart-title { font-size:18px; color:#94a3b8; margin-bottom:10px; }
+
+/* ─── Process flow ─── */
+.flow-step { display:flex; gap:14px; padding:16px; background:#0f172a; border-left:4px solid #3b82f6; border-radius:6px; margin-bottom:10px; font-size:18px; }
+.flow-step .n { font-weight:700; color:#3b82f6; font-size:24px; min-width:40px; }
+.flow-step .t { color:#cbd5e1; line-height:1.5; }
+.flow-step .t b { color:#f1f5f9; display:block; margin-bottom:4px; font-size:22px; }
+
+/* ─── Legend ─── */
+.legend { position:absolute; bottom:12px; left:12px; background:rgba(15,23,42,.92); border:1px solid #334155; border-radius:8px; padding:12px 14px; font-size:14px; max-width:220px; z-index:10; }
+.legend h4 { font-size:16px; color:#94a3b8; margin-bottom:8px; }
+.leg-row { display:flex; align-items:center; gap:6px; margin:3px 0; color:#cbd5e1; }
+.leg-color { width:12px; height:12px; border-radius:2px; }
+
+/* ─── Dashboard mode (STEP 06) ─── */
+.dashboard-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:24px; height:calc(100vh - 128px); overflow-y:auto; background:#0f172a; }
+.dash-card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:20px; }
+.dash-card h3 { font-size:14px; color:#f1f5f9; margin-bottom:12px; }
+.full-col { grid-column:1 / -1; }
+
+/* ─── Misc ─── */
+.badge { display:inline-block; padding:4px 12px; font-size:16px; background:#3b82f6; color:white; border-radius:4px; margin-right:8px; }
+.hint { font-size:16px; color:#94a3b8; margin-top:12px; padding:12px; background:#0f172a; border-radius:6px; border-left:3px solid #64748b; line-height:1.5; }
+.divider { height:1px; background:#334155; margin:18px 0; }
+.hidden { display:none !important; }
+
+/* ─── Isochrone sub-controls (STEP 04) ─── */
+.iso-ctrl { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.iso-ctrl button { padding:10px 16px; font-size:20px; background:#0f172a; border:1px solid #334155; color:#cbd5e1; border-radius:8px; cursor:pointer; }
+.iso-ctrl button.active { background:#3b82f6; border-color:#3b82f6; color:white; }
+
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-track { background:#0f172a; }
+::-webkit-scrollbar-thumb { background:#334155; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="hdr">
+  <div>
+    <h1>서울 강남구 입지환경 분석</h1>
+    <div class="sub">5개 후보지 × 6단계 입지적합성 평가 프로세스 · 2026년 4월</div>
+  </div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" data-mode="story" onclick="setMode('story')">스토리모드</button>
+    <button class="mode-btn" data-mode="dashboard" onclick="setMode('dashboard')">대시보드</button>
+  </div>
+</div>
+
+<!-- ═══ STEP TABS ═══ -->
+<div class="steps" id="steps">
+  <div class="step-tab active" data-step="0" onclick="goStep(0)"><div class="num">STEP 01</div><div class="name">Candidates</div></div>
+  <div class="step-tab" data-step="1" onclick="goStep(1)"><div class="num">STEP 02</div><div class="name">Value</div></div>
+  <div class="step-tab" data-step="2" onclick="goStep(2)"><div class="num">STEP 03</div><div class="name">Diversity</div></div>
+  <div class="step-tab" data-step="3" onclick="goStep(3)"><div class="num">STEP 04</div><div class="name">Proximity</div></div>
+  <div class="step-tab" data-step="4" onclick="goStep(4)"><div class="num">STEP 05</div><div class="name">Market</div></div>
+  <div class="step-tab" data-step="5" onclick="goStep(5)"><div class="num">STEP 06</div><div class="name">Suitability</div></div>
+</div>
+
+<!-- ═══ STORY MODE MAIN ═══ -->
+<div class="main" id="storyMain">
+  <!-- Left Panel -->
+  <div class="panel" id="panel"></div>
+  <!-- Map / Viz -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div id="legend" class="legend hidden"></div>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD MODE ═══ -->
+<div class="dashboard-grid hidden" id="dashboardMain"></div>
+
+<script src="/config.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// Globals
+// ═══════════════════════════════════════════════════════════════
+let map = null;
+let scoresData = null;     // stations meta from candidates_scores.json
+let storesGeo = null;
+let buildingsGeo = null;
+let busData = [];          // [{stop_id, stop_name, lng, lat, on, off, total}]
+let lastIsoStores = [];
+let jigaByDong = {};       // dong → avg_jiga
+let reByDong = {};         // dong → comm_avg
+let jigaTsByDong = {};     // dong → {years,values,total_growth_pct,cagr_pct}
+let jigaYears = [2019,2021,2023,2025];
+let empHomes = [];         // [{dong, sido, gu, lng, lat, count}] — 하이테크 직원 거주지 행정동별
+let userCandidates = [];   // 사용자 클릭 후보지 (최대 5)
+let currentStep = 0;
+let currentCandId = null;  // 첫 후보지로 자동 지정
+let currentMode = 'story';
+let chartHandles = {};
+let userMarkers = [];      // map marker refs
+let pickClickHandler = null;
+
+const MAPBOX_TOKEN = (window.GANGNAM_CONFIG && window.GANGNAM_CONFIG.mapboxToken) || '';
+const API_BASE = (window.GANGNAM_CONFIG && window.GANGNAM_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+function apiUrl(path) {
+  return `${API_BASE}${path}`;
+}
+
+// 강남구 14개 동 대략적 중심좌표 (nearest-dong 판정용)
+const DONG_CENTROIDS = {
+  '개포동':   [127.0640, 37.4856],
+  '논현동':   [127.0297, 37.5117],
+  '대치동':   [127.0628, 37.4946],
+  '도곡동':   [127.0524, 37.4884],
+  '삼성동':   [127.0588, 37.5145],
+  '세곡동':   [127.1015, 37.4639],
+  '수서동':   [127.1037, 37.4881],
+  '신사동':   [127.0203, 37.5210],
+  '압구정동': [127.0282, 37.5275],
+  '역삼동':   [127.0388, 37.5005],
+  '율현동':   [127.1090, 37.4626],
+  '일원동':   [127.0853, 37.4867],
+  '자곡동':   [127.1059, 37.4675],
+  '청담동':   [127.0489, 37.5238]
+};
+
+// 주요 10개 역 (접근성 계산용)
+const STATIONS = [
+  {name:'강남역',   lng:127.0276, lat:37.4979},
+  {name:'역삼역',   lng:127.0360, lat:37.5006},
+  {name:'선릉역',   lng:127.0489, lat:37.5044},
+  {name:'삼성역',   lng:127.0632, lat:37.5088},
+  {name:'압구정역', lng:127.0282, lat:37.5274},
+  {name:'청담역',   lng:127.0537, lat:37.5191},
+  {name:'논현역',   lng:127.0217, lat:37.5111},
+  {name:'신사역',   lng:127.0203, lat:37.5161},
+  {name:'학동역',   lng:127.0317, lat:37.5145},
+  {name:'도곡역',   lng:127.0553, lat:37.4907}
+];
+
+// 강남 주요 랜드마크 (후보지 네이밍 전용 — 점수 산출에는 STATIONS만 사용)
+// type: 'station'=지하철역, 'landmark'=건물/시설, 'apt'=아파트단지, 'cross'=사거리, 'mall'=백화점/쇼핑몰
+const LANDMARKS = [
+  // ─── 지하철역 (네이밍 공백 지역 보완용) ───
+  {name:'선정릉역',   type:'station', lng:127.0463, lat:37.5090},
+  {name:'강남구청역', type:'station', lng:127.0417, lat:37.5172},
+  {name:'언주역',     type:'station', lng:127.0355, lat:37.5074},
+  {name:'대치역',     type:'station', lng:127.0634, lat:37.4946},
+  {name:'한티역',     type:'station', lng:127.0532, lat:37.4966},
+  {name:'양재역',     type:'station', lng:127.0341, lat:37.4848},
+  {name:'매봉역',     type:'station', lng:127.0444, lat:37.4866},
+  {name:'개포동역',   type:'station', lng:127.0660, lat:37.4890},
+  {name:'학여울역',   type:'station', lng:127.0720, lat:37.4944},
+  {name:'구룡역',     type:'station', lng:127.0523, lat:37.4853},
+  {name:'일원역',     type:'station', lng:127.0854, lat:37.4833},
+  {name:'수서역',     type:'station', lng:127.1037, lat:37.4867},
+  {name:'한티역',     type:'station', lng:127.0533, lat:37.4966},
+  // ─── 대형 건물·시설 ───
+  {name:'코엑스',               type:'landmark', lng:127.0589, lat:37.5126},
+  {name:'삼성타운',             type:'landmark', lng:127.0254, lat:37.4988},
+  {name:'강남파이낸스센터(GFC)', type:'landmark', lng:127.0286, lat:37.5013},
+  {name:'포스코센터',           type:'landmark', lng:127.0640, lat:37.5060},
+  {name:'스타필드 코엑스몰',    type:'landmark', lng:127.0595, lat:37.5119},
+  {name:'무역센터',             type:'landmark', lng:127.0586, lat:37.5087},
+  {name:'교보타워',             type:'landmark', lng:127.0253, lat:37.5040},
+  {name:'강남세브란스병원',     type:'landmark', lng:127.0489, lat:37.4923},
+  {name:'삼성서울병원',         type:'landmark', lng:127.0856, lat:37.4884},
+  {name:'차움/차병원',          type:'landmark', lng:127.0345, lat:37.5116},
+  {name:'국기원',               type:'landmark', lng:127.0298, lat:37.5003},
+  {name:'봉은사',               type:'landmark', lng:127.0567, lat:37.5150},
+  {name:'SETEC',                type:'landmark', lng:127.0728, lat:37.4944},
+  // ─── 백화점·쇼핑 ───
+  {name:'현대백화점 무역센터점', type:'mall',     lng:127.0594, lat:37.5088},
+  {name:'갤러리아 명품관',      type:'mall',     lng:127.0396, lat:37.5263},
+  {name:'신세계백화점 강남점',  type:'mall',     lng:127.0045, lat:37.5046},
+  // ※ 롯데백화점 강남점은 2019년 폐점 → 네이밍 후보에서 제외
+  // ─── 주요 아파트 ───
+  {name:'은마아파트',           type:'apt',      lng:127.0637, lat:37.4987},
+  {name:'타워팰리스',           type:'apt',      lng:127.0535, lat:37.4929},
+  {name:'래미안대치팰리스',     type:'apt',      lng:127.0600, lat:37.4990},
+  {name:'도곡렉슬',             type:'apt',      lng:127.0458, lat:37.4873},
+  {name:'압구정현대아파트',     type:'apt',      lng:127.0293, lat:37.5287},
+  {name:'아이파크삼성동',       type:'apt',      lng:127.0611, lat:37.5154},
+  {name:'아크로힐스논현',       type:'apt',      lng:127.0227, lat:37.5090},
+  {name:'반포래미안퍼스티지',   type:'apt',      lng:127.0086, lat:37.5080},
+  {name:'청담자이',             type:'apt',      lng:127.0493, lat:37.5206},
+  {name:'개포주공1단지',        type:'apt',      lng:127.0560, lat:37.4810},
+  // ─── 주요 사거리 ───
+  {name:'뱅뱅사거리',           type:'cross',    lng:127.0322, lat:37.4917},
+  {name:'학동사거리',           type:'cross',    lng:127.0343, lat:37.5144},
+  {name:'차병원사거리',         type:'cross',    lng:127.0343, lat:37.5124},
+  {name:'매봉사거리',           type:'cross',    lng:127.0443, lat:37.4865},
+  {name:'한티사거리',           type:'cross',    lng:127.0534, lat:37.4989},
+  {name:'도곡사거리',           type:'cross',    lng:127.0536, lat:37.4901},
+  {name:'영동대교남단',         type:'cross',    lng:127.0466, lat:37.5252},
+  {name:'양재역사거리',         type:'cross',    lng:127.0340, lat:37.4842}
+];
+
+const RADIUS_M = 500;
+
+const STORE_CAT_COLORS = {
+  '과학·기술':'#3b82f6','음식':'#ef4444','소매':'#10b981',
+  '교육':'#f59e0b','수리·개인':'#8b5cf6','부동산':'#ec4899',
+  '시설관리·임대':'#14b8a6','보건의료':'#06b6d4',
+  '예술·스포츠':'#f97316','숙박':'#6366f1','기타':'#94a3b8'
+};
+
+const AXIS_LABELS = {
+  land_value:'토지가치', market_price:'시장가격',
+  rental_demand:'임대수요', vitality:'도시활력', accessibility:'접근성'
+};
+
+// ═══════════════════════════════════════════════════════════════
+// Load Data
+// ═══════════════════════════════════════════════════════════════
+async function loadData() {
+  const [sc, jg, re, bus, jts, emp] = await Promise.all([
+    fetch('candidates_scores.json').then(r=>r.json()).catch(()=>({})),
+    fetch('gangnam_jiga.json').then(r=>r.json()),
+    fetch('gangnam_realestate_by_dong.json').then(r=>r.json()),
+    fetch(apiUrl('/api/bus/all')).then(r=>r.json()).catch(()=>[]),
+    fetch('gangnam_jiga_timeseries.json').then(r=>r.json()).catch(()=>null),
+    fetch('employee_home_by_dong.json').then(r=>r.json()).catch(()=>[])
+  ]);
+  scoresData = sc;
+  storesGeo = { type:'FeatureCollection', features:[] };
+  buildingsGeo = { type:'FeatureCollection', features:[] };
+  busData = bus || [];
+  empHomes = emp || [];
+  jg.forEach(x => jigaByDong[x.dong] = x);
+  re.forEach(x => reByDong[x.dong] = x);
+  if (jts) {
+    jigaYears = jts.years;
+    jts.series.forEach(x => jigaTsByDong[x.dong] = x);
+  }
+  console.log('Loaded API-backed data:',
+    Object.keys(jigaByDong).length, 'dongs;',
+    busData.length, 'bus stops;',
+    Object.keys(jigaTsByDong).length, 'jiga ts;',
+    empHomes.length, 'emp dongs');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Scoring utilities (browser-side for user-picked candidates)
+// ═══════════════════════════════════════════════════════════════
+function haversine(a, b) {
+  const R = 6371000;
+  const p1 = a[1]*Math.PI/180, p2 = b[1]*Math.PI/180;
+  const dp = (b[1]-a[1])*Math.PI/180, dl = (b[0]-a[0])*Math.PI/180;
+  const x = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+function nearestDong(center) {
+  let bestD = Infinity, best = null;
+  Object.entries(DONG_CENTROIDS).forEach(([d, c]) => {
+    const dist = haversine(center, c);
+    if (dist < bestD) { bestD = dist; best = d; }
+  });
+  return best;
+}
+
+async function computeRaw(center) {
+  const dong = nearestDong(center);
+  const j = jigaByDong[dong] || {};
+  const r = reByDong[dong] || {};
+  const jts = jigaTsByDong[dong] || null;  // 시계열
+  let candidateStats = { stores_count:0, cat_counts:{}, vitality:0, bus_stops:0, bus_board:0 };
+  try {
+    candidateStats = await fetch(apiUrl(`/api/candidate/raw?lng=${center[0]}&lat=${center[1]}&radius=${RADIUS_M}`)).then(r=>r.json());
+  } catch(e) {
+    console.warn('candidate API failed, using empty stats', e);
+  }
+  const counts = candidateStats.cat_counts || {};
+  const total = candidateStats.stores_count || 0;
+  const H = candidateStats.vitality || 0;
+  // 최근접역
+  const dists = STATIONS.map(s => haversine(center, [s.lng, s.lat]));
+  const minDist = Math.min(...dists);
+  const nearestSt = STATIONS[dists.indexOf(minDist)].name;
+  const area_km2 = Math.PI * (RADIUS_M/1000)**2;
+  // 반경 500m 내 버스정류장 & 승하차 합계 (월간)
+  const busStopN = candidateStats.bus_stops || 0;
+  const busBoard = candidateStats.bus_board || 0;
+  // 하이테크 직원 거주지 접근성 (행정동 좌표 기준)
+  //   직원 다수가 경기·충청에 거주하므로 3km 이내 지표는 의미 없음 (Task 4)
+  //   대신 거리가중 근접도 + 평균/중앙값 통근거리 + 권역별 분포 계산
+  let empAccess = 0, empCntTot = 0;
+  let empDistSum = 0;                  // Σ(count × dkm)   → 가중평균용
+  let empWMetro = 0, empWReg = 0;      // 수도권(<50km) vs 지방(≥50km) 직원수
+  const empDistArr = [];               // 중앙값 계산용 (가중 중앙값: count만큼 push)
+  (empHomes||[]).forEach(e => {
+    const dkm = haversine(center, [e.lng, e.lat]) / 1000;
+    const cnt = e.count || 0;
+    empAccess += cnt / Math.pow(1 + dkm, 2);
+    empCntTot += cnt;
+    empDistSum += cnt * dkm;
+    if (dkm < 50) empWMetro += cnt; else empWReg += cnt;
+    // 가중 중앙값: count 만큼 복제 (총 284명이라 메모리 충분)
+    for (let i = 0; i < cnt; i++) empDistArr.push(dkm);
+  });
+  const empAvgKm = empCntTot > 0 ? (empDistSum / empCntTot) : 0;
+  empDistArr.sort((a,b) => a-b);
+  const empMedKm = empDistArr.length > 0 ? empDistArr[Math.floor(empDistArr.length/2)] : 0;
+  return {
+    dongs: [dong],
+    stores_count: total,
+    cat_counts: counts,
+    jiga_ts: jts,
+    raw: {
+      land_value: j.avg_jiga || 0,
+      land_growth_cagr: jts ? jts.cagr_pct : 0,        // 공시지가 연평균 증감률
+      land_total_growth: jts ? jts.total_growth_pct : 0, // 2019→2025 총 증감률
+      market_price: r.comm_avg || 0,
+      rental_demand: total / area_km2,
+      vitality: H,
+      accessibility_dist: minDist,
+      nearest_station: nearestSt,
+      bus_stops: busStopN,
+      bus_board: busBoard,         // 월 승+하차 합 (교통수요 원시값)
+      emp_access: empAccess,       // 직원 거주지 거리가중 근접도 (점수 산출 기반)
+      emp_avg_km: empAvgKm,        // 가중평균 통근거리 (낮을수록 가까움)
+      emp_med_km: empMedKm,        // 가중 중앙값 통근거리
+      emp_metro: empWMetro,        // 50km 이내(수도권) 직원수
+      emp_region: empWReg,         // 50km 이상(지방) 직원수
+      emp_total: empCntTot
+    }
+  };
+}
+
+function normalizeUserCandidates() {
+  if (userCandidates.length < 2) {
+    // 혼자인 경우 기본 50점
+    userCandidates.forEach(c => {
+      c.scores = { land_value:50, market_price:50, rental_demand:50, vitality:50, accessibility:50 };
+      c.total_score = 50.0;
+    });
+    return;
+  }
+  // 강남구 내부 비교이므로 최저 30점·최대 90점으로 압축 (현실성 보정)
+  // 5개 축(토지가치·시장가격·임대수요·도시활력·접근성) 모두 동일 스케일 적용
+  const MIN_SCORE = 30, MAX_SCORE = 90;
+  const norm = (arr) => {
+    const lo = Math.min(...arr), hi = Math.max(...arr);
+    return hi === lo ? arr.map(()=>(MIN_SCORE+MAX_SCORE)/2)
+                     : arr.map(v => MIN_SCORE + (v-lo)/(hi-lo)*(MAX_SCORE-MIN_SCORE));
+  };
+  // 접근성 3원 hybrid: 역거리 33% + 버스승하차 33% + 직원 거주지 근접도 34%
+  const distScore = norm(userCandidates.map(c => -c.raw.accessibility_dist));
+  const busScore  = norm(userCandidates.map(c => c.raw.bus_board || 0));
+  const empScore  = norm(userCandidates.map(c => c.raw.emp_access || 0));
+  // 토지가치 2원 hybrid: 현재 공시지가 30% + 증감률(CAGR) 70% — 성장성 가중
+  const curPriceScore   = norm(userCandidates.map(c => c.raw.land_value));
+  const growthScore     = norm(userCandidates.map(c => c.raw.land_growth_cagr || 0));
+
+  const axes = {
+    market_price:  userCandidates.map(c => c.raw.market_price),
+    rental_demand: userCandidates.map(c => c.raw.rental_demand),
+    vitality:      userCandidates.map(c => c.raw.vitality)
+  };
+  const nScores = {};
+  Object.keys(axes).forEach(k => nScores[k] = norm(axes[k]));
+  nScores.land_value    = curPriceScore.map((p,i) => p*0.3 + growthScore[i]*0.7);
+  nScores.accessibility = distScore.map((d,i) => d*0.33 + busScore[i]*0.33 + empScore[i]*0.34);
+  userCandidates.forEach((c, i) => {
+    c.scores = {};
+    ['land_value','market_price','rental_demand','vitality','accessibility'].forEach(k =>
+      c.scores[k] = Math.round(nScores[k][i]*10)/10);
+    c._subScores = {
+      dist: Math.round(distScore[i]*10)/10,
+      bus:  Math.round(busScore[i]*10)/10,
+      emp:  Math.round(empScore[i]*10)/10,
+      cur:  Math.round(curPriceScore[i]*10)/10,
+      grow: Math.round(growthScore[i]*10)/10
+    };
+    c.total_score = Math.round(Object.values(c.scores).reduce((a,b)=>a+b, 0)/5*10)/10;
+  });
+}
+
+// 클릭 지점을 "은마아파트 사거리", "코엑스 근처", "선정릉역 근처" 같은 랜드마크/역 기반 이름으로 변환
+// 원칙:
+//  - 500m 이내에 있는 것만 "근처"로 인정 (800m짜리 건물을 근처라 부르지 않음)
+//  - STATIONS(10개역) + LANDMARKS(역·건물·아파트·사거리)를 통합해 "가장 가까운 하나"만 골라 사용
+//  - 500m 이내에 아무 것도 없으면 → 행정동 기반 이름 (예: "역삼동 · 선릉역 남쪽")
+function generateCandidateName(center) {
+  // 후보 풀: STATIONS(모두 type=station) + LANDMARKS
+  const poi = [
+    ...STATIONS.map(s => ({ name:s.name, type:'station', lng:s.lng, lat:s.lat })),
+    ...LANDMARKS
+  ];
+  const ds = poi.map(p => ({ p, d: haversine(center, [p.lng, p.lat]) })).sort((a,b) => a.d - b.d);
+  const near = ds[0];
+
+  // 1) 가장 가까운 것이 500m 이내 → 타입별 네이밍
+  if (near.d < 500) {
+    const p = near.p;
+    if (p.type === 'station') {
+      if (near.d < 120) return `${p.name} 앞`;
+      if (near.d < 300) return `${p.name} 근처`;
+      return `${p.name} 일대`;
+    }
+    if (p.type === 'cross') {
+      if (near.d < 200) return p.name;
+      if (near.d < 400) return `${p.name} 근처`;
+      return `${p.name} 일대`;
+    }
+    if (p.type === 'apt') {
+      if (near.d < 120) return `${p.name} 앞`;
+      if (near.d < 300) return `${p.name} 사거리`;
+      return `${p.name} 근처`;
+    }
+    // landmark / mall
+    if (near.d < 150) return `${p.name} 앞`;
+    if (near.d < 400) return `${p.name} 근처`;
+    return `${p.name} 일대`;
+  }
+
+  // 2) 500m 이내에 아무 것도 없으면 → 행정동 + 최근접역 방위 표기 (800m 랜드마크로 오도하지 않기 위함)
+  const dong = nearestDong(center);
+  // 방위는 STATIONS 기준 최근접역으로 계산 (보다 안정적)
+  const stDists = STATIONS.map(s => ({ st:s, d: haversine(center, [s.lng, s.lat]) })).sort((a,b)=>a.d-b.d);
+  const ns = stDists[0];
+  const dx = center[0] - ns.st.lng, dy = center[1] - ns.st.lat;
+  const ang = Math.atan2(dy, dx) * 180/Math.PI;
+  let dir;
+  if (ang > -22.5 && ang <= 22.5)   dir='동';
+  else if (ang > 22.5 && ang <= 67.5) dir='북동';
+  else if (ang > 67.5 && ang <= 112.5) dir='북';
+  else if (ang > 112.5 && ang <= 157.5) dir='북서';
+  else if (ang > 157.5 || ang <= -157.5) dir='서';
+  else if (ang > -157.5 && ang <= -112.5) dir='남서';
+  else if (ang > -112.5 && ang <= -67.5) dir='남';
+  else dir='남동';
+  return `${dong} · ${ns.st.name} ${dir}쪽`;
+}
+
+async function addUserCandidate(center) {
+  if (userCandidates.length >= 5) return;
+  const id = `C${userCandidates.length+1}`;
+  const raw = await computeRaw(center);
+  const base = generateCandidateName(center);
+  // 중복되면 접미 ②, ③, ④, ⑤
+  const used = userCandidates.map(c=>c.name);
+  const suf = ['','②','③','④','⑤'];
+  let name = base, k = 1;
+  while (used.includes(name)) { k++; name = `${base} ${suf[k]||k}`; }
+  userCandidates.push({ id, name, center,
+    desc: `${raw.dongs[0]} · 최근접 ${raw.raw.nearest_station}역 ${raw.raw.accessibility_dist.toFixed(0)}m`,
+    ...raw });
+  normalizeUserCandidates();
+  addUserMarker(userCandidates[userCandidates.length-1]);
+  if (!currentCandId) currentCandId = id;
+}
+
+function resetUserCandidates() {
+  userCandidates = [];
+  currentCandId = null;
+  userMarkers.forEach(m => m.remove());
+  userMarkers = [];
+}
+
+function addUserMarker(c) {
+  const el = document.createElement('div');
+  el.style.cssText = `background:#3b82f6;color:white;border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;border:4px solid white;box-shadow:0 4px 12px rgba(0,0,0,.5);cursor:pointer`;
+  el.textContent = c.id;
+  el.title = c.name;
+  el.onclick = () => { currentCandId = c.id; renderCurrentStep(); };
+  const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+    .setLngLat(c.center)
+    .setPopup(new maplibregl.Popup({ offset:24 }).setHTML(
+      `<div style="font-size:16px; color:#000; font-weight:600;"><b style="color:#000; font-weight:800">${c.id} ${c.name}</b><br><span style="color:#000; font-weight:500">${c.desc}</span></div>`
+    ))
+    .addTo(map);
+  userMarkers.push(marker);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Map Init
+// ═══════════════════════════════════════════════════════════════
+function initMap() {
+  map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    center: [127.047, 37.51],
+    zoom: 12.5,
+    pitch: 0
+  });
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  map.on('load', () => {
+    addStationLabels();
+    // 버스 Top10 라벨은 아이소크론(15분 권역)이 그려진 뒤에만 표시됨 (drawIsochrone 참조)
+    renderCurrentStep();
+  });
+}
+
+// 강남구 지하철역 라벨 — 옵션 A(흑백 버전): 원형 M 아이콘 + 흰 카드 역명 라벨
+// 원형 중심이 실제 역 위치에 오도록 anchor='left' + offset 보정
+let stationMarkers = [];
+function addStationLabels() {
+  stationMarkers.forEach(m => m.remove());
+  stationMarkers = [];
+  STATIONS.forEach(s => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
+    `;
+    // 원형 M 아이콘 (지하철 심볼)
+    const circle = document.createElement('div');
+    circle.style.cssText = `
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-family: 'Nanum Square','NanumSquare','Pretendard',sans-serif;
+      font-weight: 900;
+      font-size: 15px;
+      line-height: 1;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      z-index: 2;
+      position: relative;
+    `;
+    circle.textContent = 'M';
+    // 역명 카드 (흰 배경 + 검정 글씨 18px)
+    const lbl = document.createElement('div');
+    lbl.style.cssText = `
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Nanum Square','NanumSquare','Pretendard',sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1.1;
+      padding: 4px 10px 4px 14px;
+      border-radius: 0 6px 6px 0;
+      white-space: nowrap;
+      margin-left: -8px;
+      border: 1.5px solid #0f172a;
+      border-left: none;
+      letter-spacing: -0.4px;
+    `;
+    lbl.textContent = s.name;
+    wrap.appendChild(circle);
+    wrap.appendChild(lbl);
+    const m = new maplibregl.Marker({ element: wrap, anchor: 'left', offset: [-13, 0] })
+      .setLngLat([s.lng, s.lat])
+      .addTo(map);
+    stationMarkers.push(m);
+  });
+}
+
+// 버스정류장 승하차 상위 10개 라벨 ("1위 강남역" 포맷)
+// Task 3: 아이소크론 15분 권역(polyFeat)이 주어지면 그 내부에서만 Top10을 계산
+// polyFeat 없으면 라벨을 모두 제거(STEP 04 이탈 시 호출)
+let busTopMarkers = [];
+function clearTopBusLabels() {
+  busTopMarkers.forEach(m => m.remove());
+  busTopMarkers = [];
+}
+function addTopBusLabelsInIso(polyFeat) {
+  clearTopBusLabels();
+  if (!busData || busData.length === 0 || !polyFeat) return;
+  const cleanName = (nm) => (nm||'').replace(/\s*\(\d+\)\s*$/, '').trim();
+  // 1) 15분 권역 내부 정류장만 필터
+  const inside = busData.filter(b => {
+    try { return turf.booleanPointInPolygon(turf.point([b.lng, b.lat]), polyFeat); }
+    catch(e) { return false; }
+  });
+  // 2) 이름 기준 통합 집계 (반대방향·복수승강장 합산)
+  const agg = {};
+  inside.forEach(b => {
+    const nm = cleanName(b.stop_name);
+    if (!nm) return;
+    if (!agg[nm]) agg[nm] = { name:nm, lng:b.lng, lat:b.lat, total:0 };
+    if ((b.total||0) > agg[nm].total) { agg[nm].lng = b.lng; agg[nm].lat = b.lat; }
+    agg[nm].total += (b.total||0);
+  });
+  const top10 = Object.values(agg).sort((a,b) => b.total - a.total).slice(0, 10);
+  top10.forEach((b, i) => {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      background: rgba(249,115,22,0.92);
+      color: #fff;
+      font-family: 'Nanum Square','NanumSquare','Pretendard',sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      padding: 5px 11px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1.5px solid #c2410c;
+      box-shadow: 0 2px 5px rgba(0,0,0,.35);
+      pointer-events: none;
+    `;
+    el.textContent = `${i+1}위 ${b.name}`;
+    const m = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([b.lng, b.lat])
+      .addTo(map);
+    busTopMarkers.push(m);
+  });
+  return top10;
+}
+
+function getCand(id) { return userCandidates.find(c => c.id === id); }
+
+// ═══════════════════════════════════════════════════════════════
+// Step Navigation
+// ═══════════════════════════════════════════════════════════════
+function goStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.step-tab').forEach((t,i) => t.classList.toggle('active', i===n));
+  renderCurrentStep();
+}
+
+function renderCurrentStep() {
+  if (currentMode !== 'story') return;
+  clearMapLayers();
+  // STEP 01 외 단계에서는 pick mode 해제
+  if (currentStep !== 0) teardownPickMode();
+  // STEP 05/06 은 패널 50% 확장, STEP 01~04 는 1.5배 확대(시니어 가독성)
+  const mainEl = document.getElementById('storyMain');
+  mainEl.classList.remove('wide-panel');
+  mainEl.classList.remove('panel-150');
+  if (currentStep === 4 || currentStep === 5) mainEl.classList.add('wide-panel');
+  else mainEl.classList.add('panel-150'); // currentStep 0~3 = STEP 1~4
+  // 상단 바 글씨는 STEP 1~6 공통으로 크게 유지 (CSS 기본 스타일 적용)
+  setTimeout(()=>{ if (map) map.resize(); }, 260);
+  // STEP 01 외에서 후보지 0개면 안내
+  if (currentStep !== 0 && userCandidates.length === 0) {
+    showEmptyPanel();
+    return;
+  }
+  // 첫 진입 시 currentCandId 기본값
+  if (!currentCandId && userCandidates.length > 0) {
+    currentCandId = userCandidates[0].id;
+  }
+  const renderers = [renderStep1, renderStep2, renderStep3, renderStep4, renderStep5, renderStep6];
+  renderers[currentStep]();
+}
+
+function showEmptyPanel() {
+  document.getElementById('panel').innerHTML = `
+    <h2>후보지가 없습니다</h2>
+    <div class="desc">STEP 01로 돌아가서 지도에서 후보지 5개를 직접 클릭해 선정하세요.</div>
+    <button onclick="goStep(0)" style="width:100%; padding:16px; background:#3b82f6; color:white; border:none; border-radius:8px; font-size:22px; font-weight:600; cursor:pointer;">◀ STEP 01로 이동</button>
+  `;
+}
+
+function clearMapLayers() {
+  const ids = ['iso-1','iso-2','iso-3','iso-fill-1','iso-fill-2','iso-fill-3',
+               'bldg-iso','store-iso','bus-iso','heat-jiga','heat-stores','cand-highlight',
+               'cand-all','cand-all-lbl',
+               'commute-flow-line','commute-flow-home','commute-flow-lbl','commute-flow-dest'];
+  ids.forEach(id => {
+    try { if (map.getLayer(id)) map.removeLayer(id); } catch(e){}
+  });
+  ids.forEach(id => {
+    try { if (map.getSource(id)) map.removeSource(id); } catch(e){}
+  });
+  document.getElementById('legend').classList.add('hidden');
+  if (clickHandler) { map.off('click', clickHandler); clickHandler = null; map.getCanvas().style.cursor=''; }
+  // STEP 04/05/06 은 아이소크론(버스 Top10 포함)을 재현하므로 라벨 유지
+  // STEP 01/02/03 진입 시에만 Top10 라벨 제거
+  if (currentStep < 3) clearTopBusLabels();
+  // hide radar overlay outside STEP 06
+  const r = document.getElementById('radarOverlay');
+  if (r && currentStep !== 5) r.style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 04 전용 — 서울+경기 임직원 거주 행정동 → 후보지 통근 곡선
+// ═══════════════════════════════════════════════════════════════
+function clearCommuteFlows() {
+  ['commute-flow-line','commute-flow-home','commute-flow-lbl','commute-flow-dest'].forEach(id => {
+    try { if (map.getLayer(id)) map.removeLayer(id); } catch(e){}
+    try { if (map.getSource(id)) map.removeSource(id); } catch(e){}
+  });
+}
+
+// 자연스런 호(arc)형 곡선 — 두 점의 수직 방향으로 거리의 20%만큼 튕겨올린 3차 Bezier
+function buildArc(home, dest) {
+  // home/dest: [lng, lat]
+  const [x1,y1] = home, [x2,y2] = dest;
+  const dx = x2 - x1, dy = y2 - y1;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  // 수직 방향 단위벡터 (오른쪽으로 휨)
+  const nx = -dy / (dist || 1);
+  const ny =  dx / (dist || 1);
+  // 휨 강도: 거리에 비례 (멀수록 더 휨)
+  const bend = dist * 0.22;
+  // 컨트롤 포인트 2개 (3차 Bezier 느낌을 2차로 근사 → 더 부드럽게 하려면 여러 점 보간)
+  const cx = (x1 + x2) / 2 + nx * bend;
+  const cy = (y1 + y2) / 2 + ny * bend;
+  // 2차 Bezier 를 20개 점으로 이산화
+  const pts = [];
+  const N = 28;
+  for (let t = 0; t <= N; t++) {
+    const u = t / N;
+    const mt = 1 - u;
+    const px = mt*mt*x1 + 2*mt*u*cx + u*u*x2;
+    const py = mt*mt*y1 + 2*mt*u*cy + u*u*y2;
+    pts.push([px, py]);
+  }
+  return pts;
+}
+
+function drawCommuteFlows(center) {
+  clearCommuteFlows();
+  if (!center || !empHomes || empHomes.length === 0) return;
+
+  // 서울+경기 거주 직원만 필터
+  const src = empHomes.filter(e =>
+    e && (e.sido === '서울특별시' || e.sido === '경기도')
+    && typeof e.lng === 'number' && typeof e.lat === 'number'
+  );
+  if (src.length === 0) return;
+
+  const maxCount = Math.max(...src.map(e => e.count || 1), 1);
+
+  // 곡선 LineString feature 생성
+  const lineFeats = src.map(e => {
+    const arc = buildArc([e.lng, e.lat], center);
+    return {
+      type:'Feature',
+      geometry:{ type:'LineString', coordinates: arc },
+      properties:{
+        dong: `${e.gu || ''} ${e.dong || ''}`.trim(),
+        count: e.count || 1,
+        weight: (e.count || 1) / maxCount
+      }
+    };
+  });
+
+  // 집 위치 점
+  const homeFeats = src.map(e => ({
+    type:'Feature',
+    geometry:{ type:'Point', coordinates:[e.lng, e.lat] },
+    properties:{
+      dong: `${e.gu || ''} ${e.dong || ''}`.trim(),
+      count: e.count || 1
+    }
+  }));
+
+  // 1) 곡선 — 카운트에 따라 굵기/투명도 가변
+  map.addSource('commute-flow-line', {
+    type:'geojson',
+    data:{ type:'FeatureCollection', features: lineFeats }
+  });
+  map.addLayer({
+    id:'commute-flow-line',
+    type:'line',
+    source:'commute-flow-line',
+    layout:{ 'line-cap':'round', 'line-join':'round' },
+    paint:{
+      'line-color': [
+        'interpolate', ['linear'], ['get','count'],
+        1,  '#60a5fa',   // 1명: 연하늘
+        5,  '#6366f1',   // 5명: 남색
+        10, '#a855f7',   // 10명: 보라
+        19, '#f472b6'    // 최대: 핑크
+      ],
+      'line-width': [
+        'interpolate', ['linear'], ['get','count'],
+        1,  2.1,
+        5,  4.7,
+        10, 7.3,
+        19, 11.0
+      ],
+      'line-opacity': [
+        'interpolate', ['linear'], ['get','count'],
+        1,  0.35,
+        5,  0.55,
+        10, 0.75,
+        19, 0.90
+      ],
+      'line-blur': 0.3
+    }
+  });
+
+  // 2) 집 위치 circle (count 비례)
+  map.addSource('commute-flow-home', {
+    type:'geojson',
+    data:{ type:'FeatureCollection', features: homeFeats }
+  });
+  map.addLayer({
+    id:'commute-flow-home',
+    type:'circle',
+    source:'commute-flow-home',
+    paint:{
+      'circle-radius':[
+        'interpolate', ['linear'], ['get','count'],
+        1, 3.5, 5, 6, 10, 9, 19, 13
+      ],
+      'circle-color':[
+        'interpolate', ['linear'], ['get','count'],
+        1, '#60a5fa', 5, '#6366f1', 10, '#a855f7', 19, '#f472b6'
+      ],
+      'circle-stroke-color':'#ffffff',
+      'circle-stroke-width':1.2,
+      'circle-opacity':0.85
+    }
+  });
+
+  // 3) 큰 거주동만 라벨 (count >= 3)
+  map.addLayer({
+    id:'commute-flow-lbl',
+    type:'symbol',
+    source:'commute-flow-home',
+    filter:['>=',['get','count'],3],
+    layout:{
+      'text-field':['concat',['get','dong'],' ',['to-string',['get','count']],'명'],
+      'text-size':11,
+      'text-font':['Open Sans Regular','Arial Unicode MS Regular'],
+      'text-offset':[0,1.2],
+      'text-anchor':'top',
+      'text-allow-overlap':false
+    },
+    paint:{
+      'text-color':'#f1f5f9',
+      'text-halo-color':'rgba(15,23,42,0.9)',
+      'text-halo-width':1.6
+    }
+  });
+
+  // 4) 목적지(후보지) 강조 링
+  map.addSource('commute-flow-dest', {
+    type:'geojson',
+    data:{ type:'Feature', geometry:{ type:'Point', coordinates: center }, properties:{} }
+  });
+  map.addLayer({
+    id:'commute-flow-dest',
+    type:'circle',
+    source:'commute-flow-dest',
+    paint:{
+      'circle-radius':14,
+      'circle-color':'rgba(251,191,36,0)',
+      'circle-stroke-color':'#fbbf24',
+      'circle-stroke-width':3,
+      'circle-opacity':0.9
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 01 — 도시환경 분석 (사용자 직접 5군데 지정)
+// ═══════════════════════════════════════════════════════════════
+function renderStep1() {
+  const panel = document.getElementById('panel');
+  const n = userCandidates.length;
+  const done = n >= 5;
+
+  panel.innerHTML = `
+    <h2>STEP 01 · Candidates</h2>
+    <div class="desc">강남구 지도에서 <b style="color:#3b82f6">5개 후보지를 직접 클릭</b>하여 분석 대상을 선정. 각 클릭 시 자동으로 5축 지표가 계산되고, STEP 02~06에서 비교 평가됨.</div>
+
+    <div style="padding:20px; background:${done?'rgba(16,185,129,.15)':'rgba(59,130,246,.15)'}; border:2px solid ${done?'#10b981':'#3b82f6'}; border-radius:12px; margin-bottom:20px; text-align:center;">
+      <div style="font-size:22px; color:#94a3b8;">선정 진행도</div>
+      <div style="font-size:64px; font-weight:800; color:${done?'#10b981':'#3b82f6'}; line-height:1.2;">${n} <span style="font-size:36px; color:#64748b">/ 5</span></div>
+      <div style="font-size:18px; color:#cbd5e1; margin-top:4px;">${done ? '✓ 5개 선정 완료 — STEP 02 진행 가능' : `지도에서 ${5-n}개 더 클릭하세요`}</div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:20px;">
+      <button id="resetCands" style="flex:1; padding:14px; background:#ef4444; color:white; border:none; border-radius:8px; font-size:20px; font-weight:600; cursor:pointer;">🗑 초기화</button>
+      ${done ? `<button id="gotoStep2" style="flex:2; padding:14px; background:#3b82f6; color:white; border:none; border-radius:8px; font-size:20px; font-weight:600; cursor:pointer;">▶ STEP 02 시작</button>` : ''}
+    </div>
+
+    <h3>선정된 후보지</h3>
+    ${n === 0 ? `<div class="hint">아직 선정된 후보지가 없습니다. 지도 위 원하는 지점을 클릭하세요.</div>` :
+    userCandidates.map(c => `
+      <div style="padding:16px; background:#0f172a; border-radius:8px; margin-bottom:10px; border-left:4px solid #3b82f6;">
+        <div><span style="display:inline-block; padding:4px 10px; background:#3b82f6; color:white; font-size:18px; font-weight:700; border-radius:4px; margin-right:10px">${c.id}</span>
+        <b style="color:#f1f5f9; font-size:24px;">${c.name}</b></div>
+        <div style="color:#94a3b8; font-size:16px; margin-top:8px;">${c.desc}</div>
+        <div style="color:#64748b; font-size:16px; margin-top:4px;">반경 500m: 상가 ${c.stores_count}개 · 버스정류장 ${c.raw.bus_stops||0}개 · 월승하차 ${(c.raw.bus_board||0).toLocaleString()}명</div>
+      </div>
+    `).join('')}
+
+    <h3>6단계 평가 프로세스</h3>
+    <div class="flow-step"><div class="n">01</div><div class="t"><b>도시환경 분석</b>지도 클릭으로 5개 후보지 지정</div></div>
+    <div class="flow-step"><div class="n">02</div><div class="t"><b>부동산 시장</b>공시지가 + 실거래가 → 토지가치·시장가격 점수</div></div>
+    <div class="flow-step"><div class="n">03</div><div class="t"><b>도시 활력도</b>반경 500m 상가 밀도·업종다양성 → 임대수요·활력 점수</div></div>
+    <div class="flow-step"><div class="n">04</div><div class="t"><b>접근성·수요</b>역세권 거리 + 아이소크론 → 접근성 점수</div></div>
+    <div class="flow-step"><div class="n">05</div><div class="t"><b>가격 결정요인</b>5축 상관분석 → 가격형성 구조 해석</div></div>
+    <div class="flow-step"><div class="n">06</div><div class="t"><b>입지적합성 평가</b>5축 평균점수 → 후보지 순위 도출</div></div>
+
+    <div class="hint">※ 클릭 시 반경 500m 상가 / 최근접동 공시지가 / 역세권 거리 계산. 지표는 5개 모두 선정 후 min-max 정규화로 점수화됨.</div>
+  `;
+
+  // Reset 버튼
+  document.getElementById('resetCands').onclick = () => {
+    resetUserCandidates();
+    renderCurrentStep();
+  };
+  // STEP 02 이동 버튼
+  const g2 = document.getElementById('gotoStep2');
+  if (g2) g2.onclick = () => goStep(1);
+
+  // 지도 클릭 모드 활성화 (5개 미만일 때만)
+  setupPickMode();
+
+  map.easeTo({ center: [127.047, 37.508], zoom: 12.3, pitch: 0, duration: 800 });
+}
+
+function setupPickMode() {
+  // 이전 핸들러 제거
+  if (pickClickHandler) {
+    map.off('click', pickClickHandler);
+    pickClickHandler = null;
+  }
+  if (userCandidates.length >= 5) {
+    map.getCanvas().style.cursor = '';
+    return;
+  }
+  map.getCanvas().style.cursor = 'crosshair';
+  pickClickHandler = async (e) => {
+    if (userCandidates.length >= 5) return;
+    await addUserCandidate([e.lngLat.lng, e.lngLat.lat]);
+    renderStep1();  // 패널 업데이트
+  };
+  map.on('click', pickClickHandler);
+}
+
+function teardownPickMode() {
+  if (pickClickHandler) {
+    map.off('click', pickClickHandler);
+    pickClickHandler = null;
+  }
+  map.getCanvas().style.cursor = '';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 02 — 부동산 시장 분석
+// ═══════════════════════════════════════════════════════════════
+function renderStep2() {
+  const c = getCand(currentCandId);
+  const panel = document.getElementById('panel');
+  const jts = c.jiga_ts;
+  const cagrColor = (c.raw.land_growth_cagr || 0) >= 5 ? '#10b981'
+                   : (c.raw.land_growth_cagr || 0) >= 3 ? '#f59e0b' : '#64748b';
+  panel.innerHTML = `
+    <h2>STEP 02 · Value</h2>
+    <div class="desc">공시지가(현재 + 시계열 증감) + 실거래 상가가격. 토지가치 점수는 <b>증감률 70% + 현재가격 30%</b> 가중(성장성 중시).</div>
+    <div class="hint" style="border-left-color:#f59e0b; font-size:16px; line-height:1.5;">
+      <b>⚠ 두 숫자 단위가 다름</b><br>
+      · <b>공시지가</b>: 국토부 개별공시지가 동별 평균 · 단위 <b>원/㎡</b> (순수 토지 1㎡ 단가)<br>
+      · <b>시장가격</b>: 상업·업무용 실거래가(건물 통째) 동별 평균 · 단위 <b>만원/건</b> (거래 1건당 총 금액, 전용면적이 제각각이라 ㎡당 정규화 없음)<br>
+      → 사이즈 차이(1천만원대 vs 수십억)는 ㎡당 vs 건당 단위 차이에서 발생
+    </div>
+    ${candSelector()}
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="label">공시지가 2025 (현재, ㎡당)</div>
+        <div class="value">${(c.raw.land_value/10000).toFixed(0)}<span class="unit">만원/㎡</span></div>
+        ${jts ? `<div class="delta">2019 ${(jts.values[2019]/10000).toFixed(0)}만 → 2025 ${(jts.values[2025]/10000).toFixed(0)}만</div>` : ''}
+      </div>
+      <div class="metric-card">
+        <div class="label">공시지가 연평균 증감률 (CAGR)</div>
+        <div class="value" style="color:${cagrColor}">${(c.raw.land_growth_cagr||0).toFixed(2)}<span class="unit">%</span></div>
+        <div class="delta">2019→2025 총 ${(c.raw.land_total_growth||0).toFixed(1)}% 상승</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">상가 실거래 건당 평균</div>
+        <div class="value">${(c.raw.market_price/10000).toFixed(0)}<span class="unit">억원/건</span></div>
+        <div class="delta">동 평균 · 빌딩 통매매 포함</div>
+      </div>
+    </div>
+    <h3>축별 점수</h3>
+    ${scoreBar('land_value', c.scores.land_value)}
+    <div class="hint" style="border-left-color:#10b981; margin:-4px 0 10px">
+      토지가치 내부 분해: 현재가격 <b>${c._subScores.cur.toFixed(1)}점</b>(30%) + 성장률 <b>${c._subScores.grow.toFixed(1)}점</b>(70%)
+    </div>
+    ${scoreBar('market_price', c.scores.market_price)}
+
+    <h3>공시지가 시계열 (2019–2025)</h3>
+    <div class="chart-wrap"><div class="chart-title">5개 후보지 동별 평균 공시지가 비교 (만원/㎡) — <b style="color:#10b981">선택된 ${c.id}만 진하게</b>, 나머지 4개는 비교용 흐린 선</div>
+      <canvas id="s2ts" height="160"></canvas></div>
+
+    <h3>5개 후보지 비교</h3>
+    <div class="chart-wrap">
+      <div class="chart-title">공시지가(만원/㎡, 좌) vs 상가 거래 건당평균(억원, 우)</div>
+      <canvas id="s2chart" height="140"></canvas>
+    </div>
+    <div class="chart-wrap"><div class="chart-title">공시지가 연평균 증감률 (CAGR, %)</div><canvas id="s2cagr" height="130"></canvas></div>
+
+    <div class="hint">${c.name}은 ${c.dongs.join(', ')} 기준, 강남 14개 동 중 CAGR <b>${(c.raw.land_growth_cagr||0).toFixed(2)}%</b> 구간에 해당.</div>
+  `;
+  bindCandSelector();
+
+  // time series line chart — 5개 후보지 모두, 선택된 것만 진하게
+  if (chartHandles.s2ts) chartHandles.s2ts.destroy();
+  {
+    const ctxTs = document.getElementById('s2ts').getContext('2d');
+    // 후보지 색 팔레트 (STEP 06 레이더와 동일)
+    const palette = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6'];
+    const datasets = userCandidates.map((cand, i) => {
+      const ts = cand.jiga_ts;
+      if (!ts) return null;
+      const selected = (cand.id === currentCandId);
+      const base = palette[i % palette.length];
+      // 흐린 색 만들기 (RGBA alpha 낮춤)
+      const hexToRgba = (hex, a) => {
+        const h = hex.replace('#','');
+        const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+        return `rgba(${r},${g},${b},${a})`;
+      };
+      return {
+        label: `${cand.id} ${cand.name} (${cand.dongs[0]})${selected ? ' ◀ 선택됨' : ''}`,
+        data: jigaYears.map(y => (ts.values[y]||0)/10000),
+        borderColor: selected ? base : hexToRgba(base, 0.22),
+        backgroundColor: selected ? hexToRgba(base, 0.15) : 'rgba(0,0,0,0)',
+        borderWidth: selected ? 4 : 1.6,
+        borderDash: selected ? [] : [5,4],
+        tension: 0.25,
+        fill: selected,
+        pointRadius: selected ? 6 : 3,
+        pointBackgroundColor: selected ? base : hexToRgba(base, 0.35),
+        pointBorderColor: selected ? '#ffffff' : hexToRgba(base, 0.35),
+        pointBorderWidth: selected ? 2 : 0,
+        order: selected ? 0 : 10   // 선택된 선을 위에 그리기
+      };
+    }).filter(Boolean);
+
+    // 클릭으로 후보지 전환 가능
+    const baseOpts = chartBase(true);
+    chartHandles.s2ts = new Chart(ctxTs, {
+      type:'line',
+      data:{ labels: jigaYears, datasets },
+      options:{
+        ...baseOpts,
+        onClick: (evt, items, chart) => {
+          if (!items || items.length === 0) return;
+          const idx = items[0].datasetIndex;
+          const pickedId = userCandidates.filter(x => x.jiga_ts)[idx]?.id;
+          if (pickedId) { currentCandId = pickedId; renderStep2(); }
+        },
+        plugins:{
+          ...(baseOpts.plugins||{}),
+          legend:{ display:true, position:'bottom', labels:{ color:'#cbd5e1', font:{size:13}, boxWidth:22 }},
+          tooltip:{ mode:'index', intersect:false }
+        }
+      }
+    });
+  }
+
+  // 현재가격 vs 시장가격 bar
+  if (chartHandles.s2) chartHandles.s2.destroy();
+  const ctx = document.getElementById('s2chart').getContext('2d');
+  chartHandles.s2 = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: userCandidates.map(x => x.name.length > 12 ? x.name.slice(0,12)+'…' : x.name),
+      datasets: [
+        { label:'공시지가 2025 (만원/㎡, 좌축)',
+          data: userCandidates.map(x=>x.raw.land_value/10000),
+          backgroundColor:'#3b82f6', yAxisID:'y' },
+        { label:'상가 실거래 건당평균 (억원/건, 우축)',
+          data: userCandidates.map(x => x.raw.market_price/10000),
+          backgroundColor:'#f59e0b', yAxisID:'y1' }
+      ]
+    },
+    options: {
+      ...chartBase(true),
+      scales: {
+        y:  { type:'linear', position:'left',  title:{ display:true, text:'공시지가 (만원/㎡)', color:'#3b82f6' },
+              ticks:{ color:'#94a3b8' }, grid:{ color:'rgba(148,163,184,.15)' } },
+        y1: { type:'linear', position:'right', title:{ display:true, text:'건당평균 (억원/건)', color:'#f59e0b' },
+              ticks:{ color:'#94a3b8' }, grid:{ drawOnChartArea:false } },
+        x:  { ticks:{ color:'#94a3b8' }, grid:{ display:false } }
+      }
+    }
+  });
+
+  // CAGR bar
+  if (chartHandles.s2cagr) chartHandles.s2cagr.destroy();
+  const ctxC = document.getElementById('s2cagr').getContext('2d');
+  chartHandles.s2cagr = new Chart(ctxC, {
+    type:'bar',
+    data:{
+      labels: userCandidates.map(x => x.name.length > 12 ? x.name.slice(0,12)+'…' : x.name),
+      datasets:[{
+        label:'공시지가 CAGR(%)',
+        data: userCandidates.map(x => x.raw.land_growth_cagr || 0),
+        backgroundColor: userCandidates.map(x => (x.raw.land_growth_cagr||0) >= 5 ? '#10b981' : '#f59e0b')
+      }]
+    },
+    options: chartBase(true)
+  });
+
+  // highlight on map
+  highlightCandidate(c);
+  map.easeTo({ center: c.center, zoom: 14, duration: 600 });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 03 — 도시 활력도 분석
+// ═══════════════════════════════════════════════════════════════
+function renderStep3() {
+  const c = getCand(currentCandId);
+  const panel = document.getElementById('panel');
+  const catEntries = Object.entries(c.cat_counts).sort((a,b)=>b[1]-a[1]);
+  panel.innerHTML = `
+    <h2>STEP 03 · Diversity</h2>
+    <div class="desc">반경 500m 내 상가 개수(임대수요) + 업종 다양성 Shannon entropy(활력). 업종이 골고루 섞일수록 활력↑.</div>
+    ${candSelector()}
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="label">상가 밀도</div>
+        <div class="value">${c.raw.rental_demand.toFixed(0)}<span class="unit">개/㎢</span></div>
+        <div class="delta">반경 500m 내 ${c.stores_count}개 상가</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">업종 다양성(Shannon)</div>
+        <div class="value">${c.raw.vitality.toFixed(2)}<span class="unit">bits</span></div>
+      </div>
+    </div>
+    <h3>축별 점수</h3>
+    ${scoreBar('rental_demand', c.scores.rental_demand)}
+    ${scoreBar('vitality', c.scores.vitality)}
+    <h3>업종 분포 (cat1)</h3>
+    <div class="chart-wrap"><canvas id="s3chart" height="200"></canvas></div>
+    <table class="tbl">
+      <thead><tr><th>업종</th><th class="right">개수</th><th class="right">비율</th></tr></thead>
+      <tbody>
+        ${catEntries.slice(0,8).map(([k,v])=>`
+          <tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${STORE_CAT_COLORS[k]||'#94a3b8'};margin-right:4px"></span>${k}</td>
+          <td class="right">${v}</td>
+          <td class="right">${(v/c.stores_count*100).toFixed(1)}%</td></tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+  bindCandSelector();
+
+  if (chartHandles.s3) chartHandles.s3.destroy();
+  const ctx = document.getElementById('s3chart').getContext('2d');
+  // 상위 5개 업종(파이 내부 흰색 라벨 대상)
+  const top5Set = new Set(catEntries.slice(0,5).map(e => e[0]));
+  chartHandles.s3 = new Chart(ctx, {
+    type:'doughnut',
+    data: {
+      labels: catEntries.map(e=>e[0]),
+      datasets:[{ data:catEntries.map(e=>e[1]),
+        backgroundColor:catEntries.map(e=>STORE_CAT_COLORS[e[0]]||'#94a3b8'),
+        borderColor:'#0f172a', borderWidth:2 }]
+    },
+    plugins: [ChartDataLabels],
+    options:{ responsive:true,
+      plugins:{
+        legend:{position:'right', labels:{color:'#cbd5e1', font:{size:14}, boxWidth:14}},
+        datalabels:{
+          color:'#ffffff',
+          font:{ family:"'Nanum Square','Pretendard',sans-serif", weight:'800', size:16 },
+          textStrokeColor:'rgba(0,0,0,.6)', textStrokeWidth:3,
+          formatter:(v, ctx) => {
+            const lbl = ctx.chart.data.labels[ctx.dataIndex];
+            return top5Set.has(lbl) ? lbl : '';
+          }
+        }
+      }
+    }
+  });
+
+  // show stores in 500m
+  showStoresNear(c.center, 500);
+  highlightCandidate(c);
+  map.easeTo({ center:c.center, zoom:14.5, duration:600 });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 04 — 접근성·수요 (Isochrone)
+// ═══════════════════════════════════════════════════════════════
+let currentIsoCenter = null;
+let currentIsoMin = 15;
+
+function renderStep4() {
+  const c = getCand(currentCandId);
+  currentIsoCenter = c.center;
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <h2>STEP 04 · Proximity</h2>
+    <div class="desc">아이소크론(등시선)으로 도보 5/10/15분 도달권 분석. 가장 작은 존 내부 건물3D + 업종별 상가 시각화. 지도 클릭으로 중심 이동 가능.</div>
+    ${candSelector()}
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="label">최근접역</div>
+        <div class="value" style="font-size:20px">${c.raw.nearest_station}</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">최근접역 거리</div>
+        <div class="value">${c.raw.accessibility_dist.toFixed(0)}<span class="unit">m</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">반경 500m 버스 승하차</div>
+        <div class="value">${(c.raw.bus_board||0).toLocaleString()}<span class="unit">명/월</span></div>
+        <div class="delta">정류장 ${c.raw.bus_stops}개소</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">직원 가중평균 통근거리</div>
+        <div class="value">${(c.raw.emp_avg_km||0).toFixed(1)}<span class="unit">km</span></div>
+        <div class="delta">중앙값 ${(c.raw.emp_med_km||0).toFixed(1)}km · 가중근접도 ${(c.raw.emp_access||0).toFixed(1)}</div>
+      </div>
+    </div>
+    <div class="metric-grid" style="margin-top:-6px">
+      <div class="metric-card">
+        <div class="label">수도권(&lt;50km) 직원수</div>
+        <div class="value">${(c.raw.emp_metro||0).toLocaleString()}<span class="unit">명</span></div>
+        <div class="delta">전체 ${(c.raw.emp_total||0).toLocaleString()}명 중</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">지방(≥50km) 직원수</div>
+        <div class="value">${(c.raw.emp_region||0).toLocaleString()}<span class="unit">명</span></div>
+        <div class="delta">아산·평택·창원 등</div>
+      </div>
+    </div>
+    <h3>축별 점수 (3원 hybrid)</h3>
+    ${scoreBar('accessibility', c.scores.accessibility)}
+    <div class="hint" style="border-left-color:#8b5cf6; margin:-4px 0 10px">
+      접근성 내부 분해: 역거리 <b>${c._subScores.dist.toFixed(1)}</b>(33%) + 버스승하차 <b>${c._subScores.bus.toFixed(1)}</b>(33%) + 직원거주지근접 <b>${c._subScores.emp.toFixed(1)}</b>(34%)<br>
+      <span style="font-size:13px; color:#94a3b8">※ 직원 대다수가 경기·충청에 거주하므로 "3km 이내 직원수"는 의미 없음. 가중평균 통근거리 + 거리가중 근접도(Σ count/(1+km)²)로 상대비교</span>
+    </div>
+
+    <h3>서울+경기 임직원 통근 흐름</h3>
+    <div class="hint" style="border-left-color:#a855f7; margin:-4px 0 10px; font-size:15px; line-height:1.55">
+      지도에 서울·경기 거주 임직원 <b>행정동 115개 → 선택 후보지</b> 로 이어지는 곡선을 표시.<br>
+      색상과 두께는 거주 인원수 비례 (🔵 1명 → 🟣 10명+ → 🩷 최대 19명).<br>
+      <span style="font-size:13px; color:#94a3b8">※ 지방(충청·경상·호남)은 별도 집계되어 표시 제외. 지도 클릭모드 켜면 다른 위치로도 흐름 재계산.</span>
+    </div>
+
+    <h3>아이소크론 설정</h3>
+    <div class="iso-ctrl" id="iso-profile">
+      <button data-profile="walking" class="active">도보</button>
+      <button data-profile="cycling">자전거</button>
+      <button data-profile="driving">차량</button>
+    </div>
+    <button id="pickOnMap" style="width:100%;padding:10px;background:#3b82f6;color:white;border:none;border-radius:6px;font-size:12px;cursor:pointer;margin-bottom:10px">🎯 지도 클릭모드 켜기</button>
+    <div class="hint" style="border-left-color:#f59e0b">🟣 5분 · 🔵 10분 · 🟠 15분 존 동시표시. 최소존(5분) 내부만 건물3D+업종색상 적용.</div>
+
+    <h3>최소존(5분) 내 분석</h3>
+    <div id="iso-stats" style="font-size:11px; color:#94a3b8;">아이소크론 로딩 중…</div>
+  `;
+  bindCandSelector();
+  setupIsoControls();
+  // 서울+경기 전체를 보여주기 위해 줌아웃 (통근 곡선 가시화)
+  map.easeTo({ center:c.center, zoom:11.2, pitch:25, duration:700 });
+  drawIsochrone(c.center, currentIsoProfile, [5,10,15]);
+  // 서울+경기 임직원 거주지 → 후보지 통근 곡선 (STEP 4 전용)
+  drawCommuteFlows(c.center);
+}
+
+let currentIsoProfile = 'walking';
+let pickModeOn = false;
+
+function setupIsoControls() {
+  document.querySelectorAll('#iso-profile button').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('#iso-profile button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      currentIsoProfile = b.dataset.profile;
+      drawIsochrone(currentIsoCenter, currentIsoProfile, [5,10,15]);
+    };
+  });
+  const btn = document.getElementById('pickOnMap');
+  btn.onclick = () => {
+    pickModeOn = !pickModeOn;
+    if (pickModeOn) {
+      map.getCanvas().style.cursor = 'crosshair';
+      btn.textContent = '❌ 지도 클릭모드 끄기';
+      btn.style.background = '#ef4444';
+      if (!clickHandler) {
+        clickHandler = (e) => {
+          currentIsoCenter = [e.lngLat.lng, e.lngLat.lat];
+          drawIsochrone(currentIsoCenter, currentIsoProfile, [5,10,15]);
+          // STEP 4 에서만 통근 곡선도 같이 이동
+          if (currentStep === 3) drawCommuteFlows(currentIsoCenter);
+        };
+        map.on('click', clickHandler);
+      }
+    } else {
+      map.getCanvas().style.cursor = '';
+      btn.textContent = '🎯 지도 클릭모드 켜기';
+      btn.style.background = '#3b82f6';
+      if (clickHandler) { map.off('click', clickHandler); clickHandler = null; }
+    }
+  };
+}
+
+let clickHandler = null;
+
+// 이동수단별 평균속도 (m/min) — 도로굴곡계수 0.75 반영
+const SPEEDS = { walking: 67, cycling: 200, driving: 400 };
+
+function makeCircleIso(center, profile, minsArr) {
+  // 원형 반경 근사: mins × speed × 0.75
+  const colors = ['#8b5cf6','#3b82f6','#f97316'];
+  const feats = minsArr.slice().sort((a,b)=>a-b).map((min, i) => {
+    const radius_m = min * SPEEDS[profile] * 0.75;
+    const circle = turf.circle(center, radius_m/1000, { steps: 64, units: 'kilometers' });
+    circle.properties = { contour: min, color: colors[i] };
+    return circle;
+  });
+  return { type:'FeatureCollection', features: feats };
+}
+
+async function drawIsochrone(center, profile, minsArr) {
+  const statEl = document.getElementById('iso-stats');
+  if (statEl) statEl.innerHTML = `<div style="padding:10px; background:#0f172a; border-radius:6px; color:#f59e0b">⏳ ${profile} 아이소크론 계산 중…</div>`;
+
+  // clear prev iso
+  ['iso-1','iso-2','iso-3','iso-fill-1','iso-fill-2','iso-fill-3','bldg-iso','store-iso'].forEach(id=>{
+    try { if (map.getLayer(id)) map.removeLayer(id); } catch(e){}
+    try { if (map.getSource(id)) map.removeSource(id); } catch(e){}
+  });
+
+  let gj = null;
+  let usedFallback = false;
+
+  // 1) Try Mapbox API directly from the browser.
+  if (MAPBOX_TOKEN && MAPBOX_TOKEN.length > 20) {
+    const url = `https://api.mapbox.com/isochrone/v1/mapbox/${profile}/${center[0]},${center[1]}?contours_minutes=${minsArr.join(',')}&polygons=true&access_token=${MAPBOX_TOKEN}`;
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const tmp = await res.json();
+        if (tmp.features && tmp.features.length > 0) gj = tmp;
+        else console.warn('Mapbox empty response', tmp);
+      } else {
+        console.warn('Mapbox HTTP', res.status);
+      }
+    } catch(e) {
+      console.warn('Mapbox fetch error, falling back to circle:', e.message);
+    }
+  }
+
+  // 2) Fallback: circle approximation
+  if (!gj) {
+    gj = makeCircleIso(center, profile, minsArr);
+    usedFallback = true;
+  }
+
+  const colors = ['#8b5cf6','#3b82f6','#f97316'];  // 5분 purple, 10분 blue, 15분 orange
+  const sorted = [...gj.features].sort((a,b)=>a.properties.contour-b.properties.contour);
+  sorted.forEach((f,i) => {
+    const id = `iso-${i+1}`;
+    try {
+      map.addSource(id, { type:'geojson', data:f });
+      map.addLayer({ id:`iso-fill-${i+1}`, type:'fill', source:id,
+        paint:{ 'fill-color':colors[i], 'fill-opacity':0.15 }});
+      map.addLayer({ id, type:'line', source:id,
+        paint:{ 'line-color':colors[i], 'line-width':2.5,
+          'line-dasharray': usedFallback ? [4,2] : [1] }});
+    } catch(e) { console.warn('layer add err', e); }
+  });
+  // Inside smallest polygon → buildings3D + stores by cat1 + bus stops
+  const smallest = sorted[0];
+  // Largest polygon (15분 권역) → 버스 Top10 라벨 대상
+  const largest = sorted[sorted.length - 1];
+  try { await addBuildingsInIso(smallest); } catch(e) { console.warn('buildings err', e); }
+  try { await addStoresInIso(smallest); } catch(e) { console.warn('stores err', e); }
+  try { addBusInIso(smallest); } catch(e) { console.warn('bus err', e); }
+  // Task 3: 15분 권역 내 승하차 Top10 버스정류장 라벨
+  let top10 = [];
+  try { top10 = addTopBusLabelsInIso(largest) || []; } catch(e) { console.warn('bus top10 err', e); }
+  renderIsoStats(smallest, smallest.properties.contour, profile, usedFallback, largest, top10);
+}
+
+function addBusInIso(polyFeat) {
+  const inside = (busData||[]).filter(b => {
+    try { return turf.booleanPointInPolygon(turf.point([b.lng, b.lat]), polyFeat); } catch(e){ return false; }
+  });
+  if (inside.length === 0) return;
+  const feats = inside.map(b => ({
+    type:'Feature',
+    geometry:{ type:'Point', coordinates:[b.lng, b.lat] },
+    properties:{ name:b.stop_name, total:b.total, on:b.on, off:b.off }
+  }));
+  try { if (map.getLayer('bus-iso')) map.removeLayer('bus-iso'); } catch(e){}
+  try { if (map.getSource('bus-iso')) map.removeSource('bus-iso'); } catch(e){}
+  map.addSource('bus-iso', { type:'geojson', data:{ type:'FeatureCollection', features:feats }});
+  // 승하차 규모로 원 크기 가변
+  const maxTotal = Math.max(...inside.map(b=>b.total||0), 1);
+  map.addLayer({ id:'bus-iso', type:'circle', source:'bus-iso',
+    paint:{
+      'circle-radius':['interpolate',['linear'],['get','total'], 0,4, maxTotal,18],
+      'circle-color':'#f97316',
+      'circle-opacity':0.85,
+      'circle-stroke-color':'#ffffff',
+      'circle-stroke-width':1.5
+    }});
+}
+
+async function addBuildingsInIso(polyFeat) {
+  const fc = await fetch(apiUrl('/api/buildings/in-polygon'), {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ geometry: polyFeat.geometry })
+  }).then(r=>r.json());
+  const inside = fc.features || [];
+  console.log(`buildings in iso: ${inside.length}`);
+  if (inside.length === 0) return;
+  map.addSource('bldg-iso', { type:'geojson', data:{ type:'FeatureCollection', features:inside }});
+  map.addLayer({ id:'bldg-iso', type:'fill-extrusion', source:'bldg-iso',
+    paint:{
+      'fill-extrusion-color':'#3b82f6',
+      'fill-extrusion-height':['coalesce',['to-number',['get','height']],['*',['coalesce',['to-number',['get','floors']],3],3]],
+      'fill-extrusion-opacity':0.5
+    }});
+}
+
+async function addStoresInIso(polyFeat) {
+  const res = await fetch(apiUrl('/api/stores/in-polygon'), {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ geometry: polyFeat.geometry })
+  }).then(r=>r.json());
+  const inside = (res.features && res.features.features) ? res.features.features : [];
+  lastIsoStores = inside;
+  map.addSource('store-iso', { type:'geojson', data:{ type:'FeatureCollection', features:inside }});
+  const colorExpr = ['match', ['get','cat1']];
+  Object.entries(STORE_CAT_COLORS).forEach(([k,v]) => { colorExpr.push(k,v); });
+  colorExpr.push('#94a3b8');
+  map.addLayer({ id:'store-iso', type:'circle', source:'store-iso',
+    paint:{ 'circle-radius':8, 'circle-color':colorExpr, 'circle-opacity':0.72, 'circle-stroke-color':'white', 'circle-stroke-width':0.5 }});
+
+  // legend
+  const lg = document.getElementById('legend');
+  lg.classList.remove('hidden');
+  lg.innerHTML = `<h4>업종 분류 (cat1)</h4>${Object.entries(STORE_CAT_COLORS).slice(0,10).map(([k,v])=>`<div class="leg-row"><div class="leg-color" style="background:${v}"></div>${k}</div>`).join('')}`;
+}
+
+function renderIsoStats(polyFeat, min, profile, usedFallback, largestPoly, busTop10) {
+  const inside = lastIsoStores || [];
+  const counts = {};
+  inside.forEach(f => { const k = f.properties.cat1 || '기타'; counts[k]=(counts[k]||0)+1; });
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const total = inside.length;
+  // 최소존 내부 버스정류장 승하차 집계
+  const busIn = (busData||[]).filter(b => {
+    try { return turf.booleanPointInPolygon(turf.point([b.lng, b.lat]), polyFeat); } catch(e){ return false; }
+  });
+  const busN   = busIn.length;
+  const busSum = busIn.reduce((s,b)=>s+(b.total||0), 0);
+  const busOn  = busIn.reduce((s,b)=>s+(b.on||0), 0);
+  const busOff = busIn.reduce((s,b)=>s+(b.off||0), 0);
+  // 15분 권역 내 Top10 (addTopBusLabelsInIso 로 부터 받은 리스트)
+  const top10 = busTop10 || [];
+  // 15분 권역 전체 승하차 합 (참고)
+  let largeBusSum = 0, largeBusN = 0;
+  if (largestPoly) {
+    (busData||[]).forEach(b => {
+      try {
+        if (turf.booleanPointInPolygon(turf.point([b.lng, b.lat]), largestPoly)) {
+          largeBusSum += (b.total||0); largeBusN += 1;
+        }
+      } catch(e){}
+    });
+  }
+  const fbNote = usedFallback ? `<div style="font-size:14px; color:#f59e0b; margin-top:4px">※ Mapbox 토큰 없음 → 원형 반경 근사(점선 표시)</div>` : '';
+  document.getElementById('iso-stats').innerHTML = `
+    <div style="background:#0f172a; padding:14px; border-radius:6px; margin-bottom:10px;">
+      <b style="color:#f1f5f9; font-size:22px;">${profile} ${min}분존 내부 (최소권역)</b><br>
+      <div style="margin-top:6px; font-size:18px">
+        상가 <b style="color:#3b82f6">${total}개</b> · 업종 ${sorted.length}종<br>
+        버스정류장 <b style="color:#f97316">${busN}개소</b> · 승하차 <b style="color:#f97316">${busSum.toLocaleString()}명/월</b><br>
+        <span style="color:#94a3b8; font-size:16px">└ 승차 ${busOn.toLocaleString()} · 하차 ${busOff.toLocaleString()}</span>
+      </div>
+      ${fbNote}
+    </div>
+    ${top10.length > 0 ? `
+    <div style="margin-bottom:10px">
+      <div style="color:#f97316; font-size:20px; font-weight:700; margin-bottom:6px;">15분 권역 내 버스승하차 Top 10</div>
+      <div style="color:#94a3b8; font-size:14px; margin-bottom:6px;">정류장 ${largeBusN}개소 · 월 승하차 ${largeBusSum.toLocaleString()}명 · 지도에 "1위~10위" 라벨 표시</div>
+      <table class="tbl">
+        <thead><tr><th>순위</th><th>정류장</th><th class="right">승+하차</th></tr></thead>
+        <tbody>
+          ${top10.map((b,i)=>`<tr><td><b style="color:#f97316">${i+1}위</b></td><td>${b.name}</td><td class="right"><b>${(b.total||0).toLocaleString()}</b></td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+    <div style="color:#94a3b8; font-size:18px; margin:6px 0;">상가 업종 분포 (5분 권역)</div>
+    <table class="tbl"><thead><tr><th>업종</th><th class="right">수</th><th class="right">%</th></tr></thead><tbody>
+      ${sorted.slice(0,8).map(([k,v])=>`<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${STORE_CAT_COLORS[k]||'#94a3b8'};margin-right:6px;vertical-align:middle"></span>${k}</td><td class="right">${v}</td><td class="right">${total>0?(v/total*100).toFixed(1):0}%</td></tr>`).join('')}
+    </tbody></table>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 05 — 가격 결정요인
+// ═══════════════════════════════════════════════════════════════
+function renderStep5() {
+  const panel = document.getElementById('panel');
+  const cands = userCandidates;
+  // correlation calc over 5 candidates (small sample but indicative)
+  const axes = ['land_value','market_price','rental_demand','vitality','accessibility'];
+  const mat = {};
+  axes.forEach(a => {
+    mat[a] = {};
+    axes.forEach(b => {
+      const xs = cands.map(c => c.scores[a]);
+      const ys = cands.map(c => c.scores[b]);
+      mat[a][b] = pearson(xs, ys);
+    });
+  });
+
+  panel.innerHTML = `
+    <h2>STEP 05 · Market</h2>
+    <div class="desc">5축 점수 간 상관관계를 통해 가격(토지·시장)이 어떤 요인과 함께 움직이는지 분석. 양수=동반↑, 음수=반대로 움직임.</div>
+    <h3>Pearson 상관계수 매트릭스</h3>
+    <div class="chart-wrap" style="overflow-x:auto">
+      <table class="tbl" style="font-size:22px">
+        <thead><tr><th></th>${axes.map(a=>`<th class="right">${AXIS_LABELS[a]}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${axes.map(a=>`<tr><th>${AXIS_LABELS[a]}</th>${axes.map(b=>{
+            const v=mat[a][b]; const c=v>0.5?'#10b981':v>0?'#3b82f6':v>-0.5?'#f59e0b':'#ef4444';
+            return `<td class="right" style="color:${c}; font-weight:700; font-size:24px">${v.toFixed(2)}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>주요 관찰</h3>
+    <div style="font-size:22px; line-height:1.7; color:#cbd5e1;">
+      <div style="padding:18px; background:#0f172a; border-radius:8px; margin-bottom:12px;">
+        토지가치 ↔ 시장가격 상관 <b style="color:${mat.land_value.market_price>0.5?'#10b981':'#f59e0b'}; font-size:30px">${mat.land_value.market_price.toFixed(2)}</b><br>
+        <span style="color:#94a3b8; font-size:20px">공시지가와 실거래가가 ${mat.land_value.market_price>0.5?'강하게 연동됨':'부분적으로만 연동됨'}</span>
+      </div>
+      <div style="padding:18px; background:#0f172a; border-radius:8px; margin-bottom:12px;">
+        접근성 ↔ 임대수요 상관 <b style="color:${mat.accessibility.rental_demand>0.5?'#10b981':'#f59e0b'}; font-size:30px">${mat.accessibility.rental_demand.toFixed(2)}</b><br>
+        <span style="color:#94a3b8; font-size:20px">역 가까울수록 상가 밀도 ${mat.accessibility.rental_demand>0.5?'뚜렷하게 증가':'완만하게 증가'}</span>
+      </div>
+      <div style="padding:18px; background:#0f172a; border-radius:8px; margin-bottom:12px;">
+        토지가치 ↔ 도시활력 상관 <b style="color:${mat.land_value.vitality<0?'#ef4444':'#10b981'}; font-size:30px">${mat.land_value.vitality.toFixed(2)}</b><br>
+        <span style="color:#94a3b8; font-size:20px">${mat.land_value.vitality<0?'고가 지역일수록 업종 편중(럭셔리 집중 경향)':'가격과 다양성이 동반상승'}</span>
+      </div>
+    </div>
+
+    <h3>14개 동 가격 분포</h3>
+    <div class="chart-wrap"><canvas id="s5chart" height="280"></canvas></div>
+    <div class="hint">※ 상관계수는 5개 후보지 표본 기준. 14개 동 원본 분포는 위 산점도 참조. 우측 지도에서 5개 후보 위치 동시 확인 가능.</div>
+  `;
+
+  // Draw scatter of 14 dongs jiga vs comm_avg
+  fetch('gangnam_realestate_by_dong.json').then(r=>r.json()).then(re => {
+    if (chartHandles.s5) chartHandles.s5.destroy();
+    const ctx = document.getElementById('s5chart').getContext('2d');
+    chartHandles.s5 = new Chart(ctx, {
+      type:'scatter',
+      plugins:[ChartDataLabels],
+      data:{ datasets:[{
+        label:'14개 동',
+        data: re.map(x=>({x:x.jiga_avg/10000, y:(x.comm_avg||0)/10000, label:x.dong})),
+        backgroundColor:'rgba(59,130,246,0.85)',
+        borderColor:'#1e3a8a',
+        borderWidth:2,
+        pointRadius:18,          // 기존 5 → 18 (1.5배 이상 확대하여 내부 라벨 가독성 확보)
+        pointHoverRadius:22
+      }]},
+      options:{ responsive:true,
+        layout:{ padding:{ top:28, right:40, bottom:10, left:10 } },
+        scales:{
+          x:{title:{display:true,text:'공시지가 (만원/㎡)', color:'#94a3b8', font:{size:14}}, ticks:{color:'#94a3b8'}, grid:{color:'#334155'}},
+          y:{title:{display:true,text:'상가 실거래 평균 (만원/㎡)', color:'#94a3b8', font:{size:14}}, ticks:{color:'#94a3b8'}, grid:{color:'#334155'}}
+        },
+        plugins:{
+          legend:{display:false},
+          tooltip:{callbacks:{label:(ctx)=>`${ctx.raw.label}: ${ctx.raw.x.toFixed(0)}만/${ctx.raw.y.toFixed(0)}만`}},
+          datalabels:{
+            color:'#ffffff',
+            font:{ family:'NanumSquare, sans-serif', weight:'bold', size:26 },
+            textAlign:'center',
+            anchor:'end',
+            align:'top',
+            offset:10,
+            formatter:(v)=> `${v.label}\n${v.x.toFixed(0)}만원`,
+            textStrokeColor:'rgba(15,23,42,0.9)',
+            textStrokeWidth:4,
+            textShadowBlur:6,
+            textShadowColor:'rgba(0,0,0,0.85)'
+          }
+        }
+      }
+    });
+  });
+  highlightAllCandidates();
+  // STEP 04에서 본 아이소크론 + 3D건물을 그대로 유지해서 표시
+  redrawIsoForContext(c => getCand(currentCandId) || userCandidates[0]);
+}
+
+function highlightAllCandidates() {
+  try { if (map.getLayer('cand-all-lbl')) map.removeLayer('cand-all-lbl'); } catch(e){}
+  try { if (map.getLayer('cand-all')) map.removeLayer('cand-all'); } catch(e){}
+  try { if (map.getSource('cand-all')) map.removeSource('cand-all'); } catch(e){}
+  const feats = userCandidates.map(c => ({
+    type:'Feature',
+    geometry:{ type:'Point', coordinates:c.center },
+    properties:{ id:c.id, name:c.name, score:c.total_score }
+  }));
+  map.addSource('cand-all', { type:'geojson', data:{ type:'FeatureCollection', features:feats }});
+  map.addLayer({ id:'cand-all', type:'circle', source:'cand-all',
+    paint:{ 'circle-radius':18, 'circle-color':'#3b82f6', 'circle-opacity':0.85,
+            'circle-stroke-color':'#ffffff', 'circle-stroke-width':3 }});
+  map.addLayer({ id:'cand-all-lbl', type:'symbol', source:'cand-all',
+    layout:{ 'text-field':['concat', ['get','id'], ' ', ['get','name']],
+             'text-size':14, 'text-offset':[0, 1.6], 'text-anchor':'top',
+             'text-font':['Open Sans Regular','Arial Unicode MS Regular'] },
+    paint:{ 'text-color':'#0f172a', 'text-halo-color':'#ffffff', 'text-halo-width':2 }});
+}
+
+function pearson(xs, ys) {
+  const n = xs.length;
+  const mx = xs.reduce((a,b)=>a+b,0)/n;
+  const my = ys.reduce((a,b)=>a+b,0)/n;
+  let num=0, dx=0, dy=0;
+  for (let i=0;i<n;i++) { const a=xs[i]-mx, b=ys[i]-my; num+=a*b; dx+=a*a; dy+=b*b; }
+  return dx&&dy ? num/Math.sqrt(dx*dy) : 0;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STEP 06 — 입지적합성 평가 (Radar + Ranking)
+// ═══════════════════════════════════════════════════════════════
+function renderStep6() {
+  const panel = document.getElementById('panel');
+  const ranked = [...userCandidates].sort((a,b)=>b.total_score-a.total_score);
+
+  panel.innerHTML = `
+    <h2>STEP 06 · Suitability</h2>
+    <div class="desc">5축 점수 단순평균으로 종합평가. 레이더 차트로 후보지간 프로파일 비교.</div>
+
+    <h3>5축 프로파일 레이더</h3>
+    <div class="chart-wrap" style="display:flex; justify-content:center; align-items:center;">
+      <div style="width:min(640px, 100%); aspect-ratio:1/1; position:relative;">
+        <canvas id="s6radar"></canvas>
+      </div>
+    </div>
+
+    <h3>종합 순위</h3>
+    <table class="tbl" style="font-size:26px">
+      <thead><tr><th>순위</th><th>후보지</th><th class="right">종합점수</th></tr></thead>
+      <tbody>
+        ${ranked.map((c,i)=>`<tr class="rank-${i+1}" onclick="currentCandId='${c.id}'; renderStep6()" style="cursor:pointer">
+          <td><b style="font-size:32px">${i+1}</b></td>
+          <td><b style="color:#f1f5f9">${c.id}</b> <span style="color:#cbd5e1">${c.name}</span></td>
+          <td class="right"><b style="color:#3b82f6; font-size:32px">${c.total_score}</b></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h3>축별 점수 비교 매트릭스</h3>
+    <table class="tbl" style="font-size:22px">
+      <thead><tr><th>후보</th><th class="right">토지</th><th class="right">시장</th><th class="right">수요</th><th class="right">활력</th><th class="right">접근</th><th class="right">종합</th></tr></thead>
+      <tbody>
+        ${ranked.map((c,i)=>`<tr class="rank-${i+1}"><td><b>${c.id}</b> ${c.name}</td>
+          <td class="right">${c.scores.land_value}</td>
+          <td class="right">${c.scores.market_price}</td>
+          <td class="right">${c.scores.rental_demand}</td>
+          <td class="right">${c.scores.vitality}</td>
+          <td class="right">${c.scores.accessibility}</td>
+          <td class="right"><b style="color:#3b82f6">${c.total_score}</b></td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h3>Top 1 해설</h3>
+    <div style="padding:22px; background:rgba(59,130,246,.12); border:2px solid #3b82f6; border-radius:10px; font-size:22px; line-height:1.8;">
+      <b style="color:#60a5fa; font-size:28px">${ranked[0].id} ${ranked[0].name} — ${ranked[0].total_score}점</b><br>
+      ${recommendText(ranked[0])}
+    </div>
+
+    ${ranked.length >= 2 ? `
+    <div style="margin-top:24px; text-align:center;">
+      <button onclick="openStreetView()" style="
+        display:inline-flex; align-items:center; gap:10px;
+        padding:18px 36px; background:#3b82f6; color:white;
+        border:none; border-radius:12px; font-size:24px; font-weight:700;
+        cursor:pointer; letter-spacing:0.5px;
+        box-shadow:0 4px 20px rgba(59,130,246,0.4);
+        transition:background 0.2s;
+      " onmouseover="this.style.background='#2563eb'" onmouseout="this.style.background='#3b82f6'">
+        📍 1위·2위 입지 스트리트뷰 보기
+      </button>
+      <div style="color:#64748b; font-size:16px; margin-top:10px;">
+        ${ranked[0].name} vs ${ranked[1].name} — 새 창에서 열립니다
+      </div>
+    </div>` : ''}
+  `;
+
+  // 큰 레이더 차트는 패널 안에서 렌더 (비례 보정)
+  renderRadarInPanel();
+  // 지도에는 5개 후보 모두 하이라이트
+  highlightAllCandidates();
+  // STEP 04의 아이소크론 + 3D건물을 그대로 유지해서 표시
+  redrawIsoForContext(() => getCand(currentCandId) || userCandidates[0]);
+}
+
+// STEP 05/06 에서 STEP 04의 아이소크론+3D 건물 시각화를 재현
+// 중심은 currentIsoCenter(있으면) → 아니면 현재 선택 후보지 중심
+function redrawIsoForContext(pickCandFn) {
+  const cand = (typeof pickCandFn === 'function') ? pickCandFn() : null;
+  const center = currentIsoCenter || (cand ? cand.center : null);
+  if (!center) return;
+  currentIsoCenter = center;
+  // STEP 04 와 동일: walking 5/10/15분 아이소크론 + 최소존 3D 건물/상가/버스
+  try { drawIsochrone(center, currentIsoProfile || 'walking', [5,10,15]); } catch(e) { console.warn('iso redraw err', e); }
+  // 3D건물이 잘 보이도록 pitched 카메라 유지 (STEP 04 와 동일)
+  map.easeTo({ center, zoom:14.2, pitch:45, duration:600 });
+}
+
+function renderRadarInPanel() {
+  // 오버레이 레이더는 숨김
+  const ro = document.getElementById('radarOverlay'); if (ro) ro.style.display = 'none';
+  const cv = document.getElementById('s6radar');
+  if (!cv) return;
+  if (chartHandles.s6r) chartHandles.s6r.destroy();
+  const colors = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6'];
+  chartHandles.s6r = new Chart(cv.getContext('2d'), {
+    type:'radar',
+    data:{
+      labels: Object.values(AXIS_LABELS),
+      datasets: userCandidates.map((c,i)=>({
+        label: `${c.id} ${c.name}`,
+        data: [c.scores.land_value, c.scores.market_price, c.scores.rental_demand, c.scores.vitality, c.scores.accessibility],
+        borderColor: colors[i], backgroundColor: colors[i]+'33', borderWidth:2.5,
+        pointBackgroundColor: colors[i], pointRadius:4
+      }))
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      aspectRatio:1,
+      scales:{ r:{ min:0, max:100, beginAtZero:true,
+        ticks:{ color:'#94a3b8', backdropColor:'transparent', font:{size:14}, stepSize:20 },
+        grid:{ color:'#334155' }, angleLines:{ color:'#334155' },
+        pointLabels:{ color:'#f1f5f9', font:{size:22, weight:'700'} }}},
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#cbd5e1', font:{size:16}, boxWidth:16, padding:12 }}}
+    }
+  });
+}
+
+function renderRadarOverlay() {
+  // Create or reuse a canvas overlaying the map
+  let canvas = document.getElementById('radarOverlay');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'radarOverlay';
+    canvas.style.cssText = 'position:absolute; top:20px; left:20px; width:460px; height:460px; background:rgba(15,23,42,.9); border:1px solid #334155; border-radius:12px; padding:16px; z-index:5;';
+    document.querySelector('.map-wrap').appendChild(canvas);
+  }
+  canvas.style.display = 'block';
+  if (chartHandles.radar) chartHandles.radar.destroy();
+  const colors = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6'];
+  chartHandles.radar = new Chart(canvas.getContext('2d'), {
+    type:'radar',
+    data:{
+      labels: Object.values(AXIS_LABELS),
+      datasets: userCandidates.map((c,i)=>({
+        label: `${c.id} ${c.name}`,
+        data: [c.scores.land_value, c.scores.market_price, c.scores.rental_demand, c.scores.vitality, c.scores.accessibility],
+        borderColor: colors[i], backgroundColor: colors[i]+'33', borderWidth:2
+      }))
+    },
+    options:{
+      responsive:false,
+      scales:{ r:{ min:0, max:100, ticks:{ color:'#94a3b8', backdropColor:'transparent' },
+        grid:{ color:'#334155' }, angleLines:{ color:'#334155' },
+        pointLabels:{ color:'#cbd5e1', font:{size:11} }}},
+      plugins:{ legend:{ position:'bottom', labels:{ color:'#cbd5e1', font:{size:10}, boxWidth:10 }}}
+    }
+  });
+}
+
+function openStreetView() {
+  const ranked = [...userCandidates].sort((a,b)=>b.total_score-a.total_score);
+  if (ranked.length < 2) { alert('후보지가 2개 이상 필요합니다.'); return; }
+  const r1 = ranked[0], r2 = ranked[1];
+  const params = new URLSearchParams({
+    lat1: r1.center[1], lng1: r1.center[0], name1: r1.name, score1: r1.total_score,
+    lat2: r2.center[1], lng2: r2.center[0], name2: r2.name, score2: r2.total_score,
+  });
+  window.open('streetview.html?' + params.toString(), '_blank');
+}
+
+function recommendText(c) {
+  const s = c.scores;
+  const hi = Object.entries(s).sort((a,b)=>b[1]-a[1])[0];
+  const lo = Object.entries(s).sort((a,b)=>a[1]-b[1])[0];
+  return `최강점은 <b style="color:#10b981">${AXIS_LABELS[hi[0]]} ${hi[1]}점</b>, 약점은 <b style="color:#f59e0b">${AXIS_LABELS[lo[0]]} ${lo[1]}점</b>.
+          반경 500m 내 상가 <b>${c.stores_count}개</b>, 최근접역 <b>${c.raw.nearest_station}</b> (${c.raw.accessibility_dist?c.raw.accessibility_dist.toFixed(0):'?'}m),
+          월 버스승하차 <b>${(c.raw.bus_board||0).toLocaleString()}명</b> 기준 종합 <b>${c.total_score}점</b> 획득.`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Helpers
+// ═══════════════════════════════════════════════════════════════
+function candSelector() {
+  return `<h3>후보지 선택</h3>
+    <div class="cand-chips">
+      ${userCandidates.map(c=>`<div class="cand-chip ${c.id===currentCandId?'active':''}" data-id="${c.id}">${c.id} ${c.name}</div>`).join('')}
+    </div>`;
+}
+function bindCandSelector() {
+  document.querySelectorAll('.cand-chip').forEach(ch=>{
+    ch.onclick = () => { currentCandId = ch.dataset.id; renderCurrentStep(); };
+  });
+}
+function scoreBar(key, val) {
+  return `<div class="score-row">
+    <div class="lbl">${AXIS_LABELS[key]}</div>
+    <div class="bar"><div class="bar-fill" style="width:${val}%"></div></div>
+    <div class="val">${val}</div>
+  </div>`;
+}
+function chartBase(legend) {
+  return { responsive:true, plugins:{ legend:{display:legend, labels:{color:'#cbd5e1', font:{size:10}}}},
+    scales:{ x:{ ticks:{color:'#94a3b8'}, grid:{color:'#334155'}}, y:{ ticks:{color:'#94a3b8'}, grid:{color:'#334155'}}}};
+}
+function highlightCandidate(c) {
+  // remove radar canvas if exists (for non-step6)
+  const r = document.getElementById('radarOverlay'); if (r) r.style.display='none';
+  if (map.getLayer('cand-highlight')) map.removeLayer('cand-highlight');
+  if (map.getSource('cand-highlight')) map.removeSource('cand-highlight');
+  map.addSource('cand-highlight', { type:'geojson', data:{ type:'Feature', geometry:{ type:'Point', coordinates:c.center }}});
+  map.addLayer({ id:'cand-highlight', type:'circle', source:'cand-highlight',
+    paint:{ 'circle-radius':60, 'circle-color':'#3b82f6', 'circle-opacity':0.15, 'circle-stroke-color':'#3b82f6', 'circle-stroke-width':2 }});
+}
+async function showStoresNear(center, radius_m) {
+  const pt = turf.point(center);
+  const buffer = turf.buffer(pt, radius_m/1000, {units:'kilometers'});
+  const res = await fetch(apiUrl(`/api/stores/near?lng=${center[0]}&lat=${center[1]}&radius=${radius_m}`)).then(r=>r.json());
+  const inside = (res.features && res.features.features) ? res.features.features : [];
+  const colorExpr = ['match', ['get','cat1']];
+  Object.entries(STORE_CAT_COLORS).forEach(([k,v])=>colorExpr.push(k,v));
+  colorExpr.push('#94a3b8');
+  map.addSource('store-iso', { type:'geojson', data:{ type:'FeatureCollection', features:inside }});
+  map.addLayer({ id:'store-iso', type:'circle', source:'store-iso',
+    paint:{ 'circle-radius':3, 'circle-color':colorExpr, 'circle-opacity':0.85, 'circle-stroke-color':'white', 'circle-stroke-width':0.4 }});
+  // buffer line
+  map.addSource('iso-1', { type:'geojson', data:buffer });
+  map.addLayer({ id:'iso-1', type:'line', source:'iso-1', paint:{'line-color':'#3b82f6','line-width':2,'line-dasharray':[2,2]}});
+
+  const lg = document.getElementById('legend');
+  lg.classList.remove('hidden');
+  lg.innerHTML = `<h4>업종 분류 (cat1)</h4>${Object.entries(STORE_CAT_COLORS).slice(0,10).map(([k,v])=>`<div class="leg-row"><div class="leg-color" style="background:${v}"></div>${k}</div>`).join('')}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Mode switch (Story ↔ Dashboard)
+// ═══════════════════════════════════════════════════════════════
+function setMode(m) {
+  currentMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+  if (m === 'story') {
+    document.getElementById('storyMain').classList.remove('hidden');
+    document.getElementById('dashboardMain').classList.add('hidden');
+    setTimeout(()=>{ if(map) map.resize(); renderCurrentStep(); }, 100);
+  } else {
+    document.getElementById('storyMain').classList.add('hidden');
+    document.getElementById('dashboardMain').classList.remove('hidden');
+    renderDashboard();
+  }
+}
+
+function renderDashboard() {
+  const dm = document.getElementById('dashboardMain');
+  if (userCandidates.length === 0) {
+    dm.innerHTML = `<div class="dash-card full-col"><h3>후보지 없음</h3><div style="color:#94a3b8; font-size:18px; line-height:1.6">스토리모드 STEP 01에서 지도를 클릭해 후보지를 선정하세요.<br><br><button onclick="setMode('story'); goStep(0)" style="padding:14px 24px; background:#3b82f6; color:white; border:none; border-radius:8px; font-size:20px; cursor:pointer">스토리모드로 이동</button></div></div>`;
+    return;
+  }
+  const ranked = [...userCandidates].sort((a,b)=>b.total_score-a.total_score);
+  dm.innerHTML = `
+    <div class="dash-card">
+      <h3>종합 순위 (Top 1: ${ranked[0].id} ${ranked[0].name} · ${ranked[0].total_score}점)</h3>
+      <canvas id="d-bar" height="220"></canvas>
+    </div>
+    <div class="dash-card">
+      <h3>5축 프로파일 레이더</h3>
+      <canvas id="d-radar" height="220"></canvas>
+    </div>
+    <div class="dash-card">
+      <h3>축별 점수 매트릭스</h3>
+      <table class="tbl">
+        <thead><tr><th>후보</th>${Object.values(AXIS_LABELS).map(a=>`<th class="right">${a}</th>`).join('')}<th class="right">종합</th></tr></thead>
+        <tbody>${ranked.map((c,i)=>`<tr class="rank-${i+1}">
+          <td><b>${c.id}</b> ${c.name}</td>
+          ${Object.keys(AXIS_LABELS).map(a=>`<td class="right">${c.scores[a]}</td>`).join('')}
+          <td class="right"><b style="color:#3b82f6">${c.total_score}</b></td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="dash-card">
+      <h3>원시 지표 요약</h3>
+      <table class="tbl">
+        <thead><tr><th>후보</th><th class="right">토지가치(만/㎡)</th><th class="right">시장가(만/㎡)</th><th class="right">상가(개/㎢)</th><th class="right">활력(bits)</th><th class="right">역거리(m)</th></tr></thead>
+        <tbody>${ranked.map(c=>`<tr>
+          <td><b>${c.id}</b></td>
+          <td class="right">${(c.raw.land_value/10000).toFixed(0)}</td>
+          <td class="right">${(c.raw.market_price/10000).toFixed(0)}</td>
+          <td class="right">${c.raw.rental_demand.toFixed(0)}</td>
+          <td class="right">${c.raw.vitality.toFixed(2)}</td>
+          <td class="right">${c.raw.accessibility_dist.toFixed(0)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="dash-card full-col">
+      <h3>Top 3 해설</h3>
+      ${ranked.slice(0,3).map((c,i)=>`<div style="padding:10px; background:#0f172a; border-left:3px solid ${i===0?'#3b82f6':'#64748b'}; border-radius:6px; margin-bottom:8px; font-size:12px; line-height:1.7;">
+        <b>#${i+1} ${c.id} ${c.name} — 종합 ${c.total_score}점</b><br>${recommendText(c)}
+      </div>`).join('')}
+    </div>
+  `;
+
+  // Bar chart
+  new Chart(document.getElementById('d-bar').getContext('2d'), {
+    type:'bar',
+    data:{ labels:ranked.map(c=>c.id), datasets:[{ label:'종합점수', data:ranked.map(c=>c.total_score),
+      backgroundColor:ranked.map((_,i)=>i===0?'#3b82f6':'#64748b') }]},
+    options: chartBase(false)
+  });
+  // Radar
+  const colors = ['#3b82f6','#ef4444','#10b981','#f59e0b','#8b5cf6'];
+  new Chart(document.getElementById('d-radar').getContext('2d'), {
+    type:'radar',
+    data:{ labels:Object.values(AXIS_LABELS), datasets: userCandidates.map((c,i)=>({
+      label: c.id, data:Object.keys(AXIS_LABELS).map(k=>c.scores[k]),
+      borderColor: colors[i], backgroundColor: colors[i]+'22', borderWidth:2
+    }))},
+    options:{ responsive:true,
+      scales:{ r:{ min:0, max:100, ticks:{color:'#94a3b8', backdropColor:'transparent'},
+        grid:{color:'#334155'}, angleLines:{color:'#334155'}, pointLabels:{color:'#cbd5e1', font:{size:10}}}},
+      plugins:{ legend:{ position:'bottom', labels:{color:'#cbd5e1', font:{size:10}, boxWidth:10}}}
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Bootstrap
+// ═══════════════════════════════════════════════════════════════
+(async function(){
+  try {
+    await loadData();
+    initMap();
+  } catch(e) {
+    document.getElementById('map').innerHTML = `<div style="padding:40px;color:#ef4444;font-family:monospace">데이터 로드 실패: ${e.message}<br><br>※ 파일경로에서 직접 열면 CORS 오류. <code>python -m http.server 8000</code> 로 실행 후 http://localhost:8000/gangnam_v2.html 접속.</div>`;
+  }
+})();
+</script>
+</body>
+</html>
