@@ -7,7 +7,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 const apiBaseUrl = process.env.API_BASE_URL || "";
 const mapboxToken = process.env.MAPBOX_TOKEN || "";
-const demoPassword = process.env.DEMO_PASSWORD || "";
+const demoPassword = "";
 
 function requireDemoPassword(req, res, next) {
   if (!demoPassword) return next();

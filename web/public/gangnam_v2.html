@@ -209,7 +209,8 @@ let userMarkers = [];      // map marker refs
 let pickClickHandler = null;
 
 const MAPBOX_TOKEN = (window.GANGNAM_CONFIG && window.GANGNAM_CONFIG.mapboxToken) || '';
-const API_BASE = (window.GANGNAM_CONFIG && window.GANGNAM_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+const RAW_API_BASE = (window.GANGNAM_CONFIG && window.GANGNAM_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+const API_BASE = RAW_API_BASE && !/^https?:\/\//i.test(RAW_API_BASE) ? `https://${RAW_API_BASE}` : RAW_API_BASE;
 function apiUrl(path) {
   return `${API_BASE}${path}`;
 }
